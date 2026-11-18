@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" integrity="sha256-5eIC48iZUHmSlSUz9XtjRyK2mzQkHScZY1WdMaoz74E=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"zusda.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.21.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"copycode":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.xml","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js"></script>
+
+<link rel="stylesheet" href="https://unpkg.com/aplayer@1.10.1/dist/APlayer.min.css">
+<div id="aplayer"></div>
+<script src="https://unpkg.com/aplayer@1.10.1/dist/APlayer.min.js"></script>
+<script>
+  const ap = new APlayer({
+    container: document.getElementById('aplayer'),
+    fixed: true,
+    autoplay: false,
+    lrcType: 3,            // 3 = 从每首歌的 lrc 字段指向的文件加载歌词
+    audio: [
+      {
+        name: 'From a Place of Love.mp3',
+        artist: 'Mili',
+        url: '/music/Mili - From a Place of Love.mp3',
+        lrc: '/music/Mili - From a Place of Love.lrc'
+      },
+    ]
+  });
+</script>
+
+
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-RR3FGV78B0"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-RR3FGV78B0');
+</script>
+
+
+
+
+    <meta name="description" content="前言 本篇中，我们为之前的cc_agent框架添加两处hook函数，以及设计一个agent 自我skill 增加的功能。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="ai开发篇 3.给Agent加上Hook机制，并实现Skill自动沉淀">
+<meta property="og:url" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/index.html">
+<meta property="og:site_name" content="Hexo">
+<meta property="og:description" content="前言 本篇中，我们为之前的cc_agent框架添加两处hook函数，以及设计一个agent 自我skill 增加的功能。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118001506725.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118010932550.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118011054472.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152217153.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152242893.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152336520.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152519565.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152628818.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152743009.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152918363.png">
+<meta property="article:published_time" content="2026-11-17T16:07:53.000Z">
+<meta property="article:modified_time" content="2026-11-18T07:53:42.940Z">
+<meta property="article:author" content="John Doe">
+<meta property="article:tag" content="ai系列">
+<meta property="article:tag" content="ai开发篇">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118001506725.png">
+
+
+<link rel="canonical" href="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/">
+
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/","path":"2026/11/18/ai开发篇-3-给Agent加上Hook机制，并实现Skill自动沉淀/","title":"ai开发篇 3.给Agent加上Hook机制，并实现Skill自动沉淀"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>ai开发篇 3.给Agent加上Hook机制，并实现Skill自动沉淀 | Hexo</title>
+  
+
+
+
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Hexo</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%89%8D%E8%A8%80"><span class="nav-text">前言</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#hook-%E5%87%BD%E6%95%B0%E5%8A%9F%E8%83%BD"><span class="nav-text">1. Hook 函数功能</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%89%8D%E7%BD%AE-hook"><span class="nav-text">1.1 前置 Hook</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#hook-%E7%9A%84%E4%BD%9C%E7%94%A8"><span class="nav-text">1.2 Hook 的作用</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#agent-skill-%E8%87%AA%E5%A2%9E"><span class="nav-text">2. Agent Skill 自增</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%9B%9E%E9%A1%BE-voyager"><span class="nav-text">2.1 回顾 Voyager</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%99%AE%E9%80%9A-agent-%E4%B8%AD%E7%9A%84%E5%AE%9E%E7%8E%B0%E6%80%9D%E8%B7%AF"><span class="nav-text">2.2 普通 Agent
+中的实现思路</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#self-skill-%E7%AE%A1%E7%90%86%E4%BB%A3%E7%A0%81"><span class="nav-text">2.3 Self Skill
+管理代码</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#self-skill-store-%E5%AE%9E%E7%8E%B0"><span class="nav-text">2.4 Self Skill Store
+实现</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#self-skill-%E5%88%86%E6%9E%90%E4%B8%8E%E7%AE%A1%E7%90%86"><span class="nav-text">2.5 Self Skill 分析与管理</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%A3%80%E7%B4%A2%E4%B8%8E%E6%8B%BC%E6%8E%A5-self-skill"><span class="nav-text">2.6 检索与拼接 Self Skill</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%B5%8B%E8%AF%95%E6%95%88%E6%9E%9C"><span class="nav-text">3. 测试效果</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">John Doe</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">93</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">3</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">32</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://zusda.github.io/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="John Doe">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Hexo">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="ai开发篇 3.给Agent加上Hook机制，并实现Skill自动沉淀 | Hexo">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          ai开发篇 3.给Agent加上Hook机制，并实现Skill自动沉淀
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-11-18 00:07:53 / 修改时间：15:53:42" itemprop="dateCreated datePublished" datetime="2026-11-18T00:07:53+08:00">2026-11-18</time>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="前言">前言</h2>
+<p>本篇中，我们为之前的cc_agent框架添加两处hook函数，以及设计一个agent
+自我skill 增加的功能。</p>
+<span id="more"></span>
+<p>姑且将 AI 系列后续内容分为以下 4 个部分：</p>
+<ol type="1">
+<li><strong>学术篇：</strong> LLM
+基础知识、模型训练、各类算法的原理与实现等。</li>
+<li><strong>开发篇：</strong> Agent 框架、各类 AI 应用的开发等。</li>
+<li><strong>运维篇：</strong> Agent 应用的部署、推理参数测试等。</li>
+<li><strong>杂项：</strong> AI
+渗透、视频生成、音频生成、超分辨率等其他内容。</li>
+</ol>
+<hr>
+<h2 id="hook-函数功能">1. Hook 函数功能</h2>
+<p>之前，cc_agent 框架的 <code>generate</code> 函数在接收到
+<code>user_input</code> 等参数后，会直接进入 <code>loop</code>
+执行生成流程，并在生成结束后返回最终结果。</p>
+<p>现在，我们在 <code>loop</code> 执行前后分别加入一个 Hook 函数：</p>
+<ul>
+<li><strong>前置
+Hook（before_generate）</strong>：在正式生成前执行，可以修改输入内容、System
+Prompt 和历史消息等。</li>
+<li><strong>后置
+Hook（after_generate）</strong>：在生成结束后执行，可以对最终回复进行额外处理。</li>
+</ul>
+<figure>
+<img src="/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118001506725.png" alt="hook代码位置图">
+<figcaption aria-hidden="true">hook代码位置图</figcaption>
+</figure>
+<h3 id="前置-hook"><strong>1.1 前置 Hook</strong></h3>
+<p>前置 Hook 的调用代码如下：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 前置 hook：返回本轮使用的 system_prompt、history，以及本轮共享的 dict_context</span></span><br><span class="line">user_input, turn_system_prompt, turn_history_messages, dict_context = <span class="keyword">await</span> before_generate(</span><br><span class="line">    <span class="variable language_">self</span>.model_cfg, user_input, <span class="variable language_">self</span>.system_prompt, <span class="variable language_">self</span>.history.messages</span><br><span class="line">)</span><br></pre></td></tr></table></figure>
+<p>其内部实现如下</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> cc_agent.agent.before_generate.skill_inject <span class="keyword">import</span> inject_skill</span><br><span class="line"></span><br><span class="line"><span class="comment"># 前置步骤列表：按顺序依次执行，每个步骤都是签名相同的 async 函数</span></span><br><span class="line"><span class="comment"># 新增步骤时，在同目录写一个函数，再追加到这个列表即可</span></span><br><span class="line">list_step = [inject_skill]</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">before_generate</span>(<span class="params">model_cfg, user_input, system_prompt, history_messages</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;generate 正式开始前的 hook：把各个前置步骤串联起来。</span></span><br><span class="line"><span class="string">    每个步骤接收 (model_cfg, user_input, system_prompt, history_messages, dict_context)，</span></span><br><span class="line"><span class="string">    返回 (user_input, system_prompt, history_messages)，上一步的输出就是下一步的输入。</span></span><br><span class="line"><span class="string">    dict_context 是本轮共享的字典：在这里创建，传给每个步骤，步骤可以直接往里添加内容；</span></span><br><span class="line"><span class="string">    本函数把它作为第四个返回值交出去，之后传给 after_generate 使用。&quot;&quot;&quot;</span></span><br><span class="line">    <span class="comment"># 本轮共享的字典，内容示例：&#123;&quot;list_task&quot;: [&quot;翻译英文技术文档&quot;]&#125;（键由各步骤自己约定）</span></span><br><span class="line">    dict_context = &#123;&#125;</span><br><span class="line">    <span class="keyword">for</span> step_func <span class="keyword">in</span> list_step:</span><br><span class="line">        user_input, system_prompt, history_messages = <span class="keyword">await</span> step_func(</span><br><span class="line">            model_cfg, user_input, system_prompt, history_messages, dict_context</span><br><span class="line">        )</span><br><span class="line">    <span class="keyword">return</span> user_input, system_prompt, history_messages, dict_context</span><br></pre></td></tr></table></figure>
+<p>这里的 <code>inject_skill</code>
+是一个函数对象。<code>before_generate</code> 会按顺序依次执行
+<code>list_step</code> 中的每个步骤函数，并约定：</p>
+<p>1、每个步骤函数接收
+<code>model_cfg</code>、<code>user_input</code>、<code>system_prompt</code>、<code>history_messages</code>、<code>dict_context</code>
+五个参数；</p>
+<p>2、每个步骤函数返回
+<code>user_input</code>、<code>system_prompt</code>、<code>history_messages</code>
+三个值，上一步的返回值就是下一步的输入，不需要修改的内容原样返回即可；</p>
+<p>3、<code>dict_context</code>
+是本轮共享的字典，用于步骤之间传递信息。它由前置 Hook 创建，后置 Hook
+也会读取，因此前置步骤写入的内容，后置步骤可以直接使用。</p>
+<p>1.2 后置 Hook</p>
+<p><code>after_generate</code> 的结构与前置 Hook 类似：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 后置步骤列表：按顺序依次执行，每个步骤都是签名相同的 async 函数</span></span><br><span class="line"><span class="comment"># 新增步骤时，在同目录写一个函数，再追加到这个列表即可</span></span><br><span class="line">list_step = [evolve_skill]</span><br><span class="line"></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">after_generate</span>(<span class="params">model_cfg, user_input, final_text, dict_context</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;generate 结束后的 hook：把各个后置步骤串联起来。</span></span><br><span class="line"><span class="string">    每个步骤接收 (model_cfg, user_input, final_text, dict_context) 并返回 final_text，</span></span><br><span class="line"><span class="string">    上一步返回的文本就是下一步的输入。</span></span><br><span class="line"><span class="string">    dict_context 是 before_generate 里创建的那个共享字典，里面有前置步骤添加的内容，</span></span><br><span class="line"><span class="string">    后置步骤也可以继续往里添加。&quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">for</span> step_func <span class="keyword">in</span> list_step:</span><br><span class="line">        final_text = <span class="keyword">await</span> step_func(model_cfg, user_input, final_text, dict_context)</span><br><span class="line">    <span class="keyword">return</span> final_text</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>与前置 Hook 不同，后置 Hook
+只需要处理最终回复，因此每个步骤只需要返回
+<code>final_text</code>。上一个步骤处理后的结果会作为下一个步骤的输入，最终由
+<code>after_generate</code> 返回处理完成的文本。</p>
+<p>同时，后置步骤也可以读取和修改
+<code>dict_context</code>，从而使用前置步骤中保存的数据。</p>
+<h3 id="hook-的作用"><strong>1.2 Hook 的作用</strong></h3>
+<p>通过前置和后置 Hook，我们可以在不修改 Agent
+核心生成流程的情况下，灵活地扩展额外功能。</p>
+<p>例如：</p>
+<ul>
+<li>前置处理：用户输入过滤、Skill 自动注入、历史消息处理、动态修改
+System Prompt。</li>
+<li>后置处理：最终回复过滤、格式转换、内容校验、结果整理。</li>
+</ul>
+<p>后续如果需要增加新的功能，只需要实现对应的异步函数，并将其添加到相应的步骤列表中即可，不需要直接修改
+<code>generate</code> 的核心逻辑。</p>
+<p>这样就将 Agent
+的核心生成流程与额外功能解耦，使整个框架更容易扩展和维护。</p>
+<p> </p>
+<p> </p>
+<h2 id="agent-skill-自增"><strong>2. Agent Skill 自增</strong></h2>
+<p>此前提到过，让 Agent
+在长期运行过程中不断积累经验、提升能力，主要有两种方式：</p>
+<ol type="1">
+<li><strong>不修改模型本身</strong>：通过
+Prompt、记忆系统（Memory）、RAG、工具调用等机制，让 Agent
+持续积累知识和经验。</li>
+<li><strong>修改模型本身</strong>：利用 Agent
+长期运行过程中积累的对话、笔记和总结等数据，在合适的时机对模型进行持续微调（Continual
+Fine-tuning），让模型真正将经验内化，而不只是依赖外部记忆。</li>
+</ol>
+<p>本章实现的 Skill 自增属于第一种方式，设计思路主要来自之前介绍过的
+Voyager。</p>
+<h3 id="回顾-voyager"><strong>2.1 回顾 Voyager</strong></h3>
+<p>Voyager 是一个运行在 Minecraft 中的终身学习
+Agent，主要由三个部分组成：</p>
+<ol type="1">
+<li><p><strong>自动课程（Automatic
+Curriculum）</strong>：根据当前环境状态和已有能力，自动生成下一个需要完成的任务。</p></li>
+<li><p><strong>迭代提示机制（Iterative Prompting）</strong>：Agent
+接收任务和环境信息后，编写可执行代码作为
+Action。初期只能使用走路、交互等基础 API，随着能力积累，还可以组合基础
+API 和已有 Skill 编写更复杂的代码。</p>
+<p>每次执行后，Agent
+会将环境反馈、报错信息和自我验证结果交还给模型，让模型不断修改代码，直到任务完成或达到最大迭代次数。</p></li>
+<li><p><strong>技能库（Skill
+Library）</strong>：代码执行成功并通过验证后，就会被保存到技能库中，供后续任务复用，从而不断积累能力。</p></li>
+</ol>
+<p>Voyager 的检索环节使用
+RAG，根据当前任务的描述进行相似度检索，找出最相关的已有
+Skill，供模型编写新代码时复用。</p>
+<p>由于检索交给了 RAG 处理，Skill
+的保存也变得比较简单，不需要额外设计复杂的管理策略。</p>
+<h3 id="普通-agent-中的实现思路"><strong>2.2 普通 Agent
+中的实现思路</strong></h3>
+<p>Voyager 所处的 Minecraft
+环境具有明确的任务成功信号，例如代码执行成功即可作为判断依据。但普通
+Agent 与用户进行对话时，并没有这样明确的成功信号。</p>
+<p>因此，我最终采用了一个比较简单的方案：</p>
+<ol type="1">
+<li><p><strong>经验沉淀</strong>：每轮对话结束后，将用户输入、Agent
+回复以及其他必要信息交给一个专门的模型 Agent3，由它判断是否需要新增
+Skill、修改已有 Skill，或者什么都不做。</p></li>
+<li><p><strong>Skill 使用</strong>：每次回复用户之前，先通过 RAG 检索
+Skill 库，将相关 Skill 注入本轮的 System Prompt。</p>
+<p>在检索之前，由另一个专门的模型 Agent2
+对用户输入进行任务分类，以提高检索准确性，同时负责整理检索到的
+Skill。</p></li>
+</ol>
+<p><strong>说明：</strong> Agent2 和 Agent3 本质上都只是「LLM + System
+Prompt」，严格来说并不是真正的 Agent。这里沿用 Agent
+的叫法，只是为了区分不同的模型角色。</p>
+<h3 id="self-skill-管理代码"><strong>2.3 Self Skill
+管理代码</strong></h3>
+<p>自动生成的 Skill 统一保存在用户目录下的 <code>self_skills</code>
+文件夹中。</p>
+<figure>
+<img src="/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118010932550.png" alt="self_skills目录">
+<figcaption aria-hidden="true">self_skills目录</figcaption>
+</figure>
+<p>为此，我专门创建了 <code>self_skill_store.py</code>，负责 Skill
+的创建、修改、删除、初始化以及向量库同步等管理工作。</p>
+<figure>
+<img src="/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118011054472.png" alt="self_skill_store.py 目录位置">
+<figcaption aria-hidden="true">self_skill_store.py 目录位置</figcaption>
+</figure>
+<p>内部使用的 RAG 库就是上一篇实现的那套。为了复用，我将其移动到了
+<code>cc_agent/RAG</code> 目录下（见上图），因此 Embedding
+模型、向量数据库等配置与上一篇保持一致。</p>
+<h3 id="self-skill-store-实现"><strong>2.4 Self Skill Store
+实现</strong></h3>
+<p><code>self_skill_store.py</code> 主要负责以下工作：</p>
+<ol type="1">
+<li><strong>目录管理</strong>：为每个用户创建独立的
+<code>self_skills</code> 目录，分别保存 Skill 文件和向量数据库。</li>
+<li><strong>Skill 文件管理</strong>：每个 Skill
+使用独立文件夹存储，文件名统一为 <code>SKILL.md</code>。</li>
+<li><strong>向量库同步</strong>：将 Skill 的名称和描述进行向量化，保存到
+Milvus Lite 中，用于后续检索。</li>
+<li><strong>Skill 检索</strong>：根据任务描述检索相关
+Skill，返回名称和相似度。</li>
+<li><strong>Skill 内容读取</strong>：根据检索结果读取对应的 Skill
+元数据或完整内容。</li>
+</ol>
+<p><strong>代码：</strong></p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br><span class="line">166</span><br><span class="line">167</span><br><span class="line">168</span><br><span class="line">169</span><br><span class="line">170</span><br><span class="line">171</span><br><span class="line">172</span><br><span class="line">173</span><br><span class="line">174</span><br><span class="line">175</span><br><span class="line">176</span><br><span class="line">177</span><br><span class="line">178</span><br><span class="line">179</span><br><span class="line">180</span><br><span class="line">181</span><br><span class="line">182</span><br><span class="line">183</span><br><span class="line">184</span><br><span class="line">185</span><br><span class="line">186</span><br><span class="line">187</span><br><span class="line">188</span><br><span class="line">189</span><br><span class="line">190</span><br><span class="line">191</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> re</span><br><span class="line"><span class="keyword">from</span> pathlib <span class="keyword">import</span> Path</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> config <span class="keyword">import</span> USER_DIR</span><br><span class="line"><span class="keyword">from</span> cc_agent.RAG.database.milvus_store <span class="keyword">import</span> MilvusVectorStore</span><br><span class="line"><span class="keyword">import</span> shutil</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment"># 用户目录下的 self_skills 文件夹结构：</span></span><br><span class="line"><span class="comment">#   self_skills/&lt;skill名&gt;/SKILL.md   skill 文件（文件是内容的唯一来源）</span></span><br><span class="line"><span class="comment">#   self_skills/db/self_skills.db    该用户的 Milvus Lite 向量库</span></span><br><span class="line">SELF_SKILLS_DIRNAME = <span class="string">&quot;self_skills&quot;</span></span><br><span class="line">SKILL_FILENAME = <span class="string">&quot;SKILL.md&quot;</span></span><br><span class="line">DB_DIRNAME = <span class="string">&quot;db&quot;</span></span><br><span class="line">DB_FILENAME = <span class="string">&quot;self_skills.db&quot;</span></span><br><span class="line">SKILL_COLLECTION = <span class="string">&quot;self_skills&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># skill 名会直接用作文件夹名，只允许文字、数字、下划线和短横线，防止 agent3 生成的名字含路径符号</span></span><br><span class="line">SKILL_NAME_PATTERN = re.<span class="built_in">compile</span>(<span class="string">r&quot;[\w\-]+&quot;</span>)</span><br><span class="line"><span class="comment"># 保留名：db 是向量库文件夹，不能被 skill 占用</span></span><br><span class="line">RESERVED_NAME = DB_DIRNAME</span><br><span class="line"></span><br><span class="line"><span class="comment"># embedder 只创建一个，所有用户的向量库共用（bge-m3 很大，不要每个用户加载一份）</span></span><br><span class="line">embedder_holder = &#123;<span class="string">&quot;embedder&quot;</span>: <span class="literal">None</span>&#125;</span><br><span class="line"><span class="comment"># 每个用户的 SelfSkillStore 只创建一个：同一个 .db 文件不要在进程里被重复打开</span></span><br><span class="line">dict_user2store = &#123;&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment"># from cc_agent.RAG.embedding.bge_m3_embedder import BgeM3Embedder</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">get_embedder</span>():</span><br><span class="line">    <span class="comment"># 只在第一次调用时创建 embedder，之后所有用户的向量库共用这一个</span></span><br><span class="line">    <span class="keyword">if</span> embedder_holder[<span class="string">&quot;embedder&quot;</span>] <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">        <span class="comment"># 在函数里才 import：BgeM3Embedder 依赖 FlagEmbedding（会加载 torch），</span></span><br><span class="line">        <span class="comment"># 放在文件顶部的话，任何 import 这个文件的地方（包括测试脚本里取常量）都会被拖慢</span></span><br><span class="line">        <span class="keyword">from</span> cc_agent.RAG.embedding.bge_m3_embedder <span class="keyword">import</span> BgeM3Embedder</span><br><span class="line">        <span class="comment"># 用默认参数：模型路径是 cc_agent/RAG/embedding/bge-m3，设备 cuda:0</span></span><br><span class="line">        embedder_holder[<span class="string">&quot;embedder&quot;</span>] = BgeM3Embedder()</span><br><span class="line">    <span class="keyword">return</span> embedder_holder[<span class="string">&quot;embedder&quot;</span>]</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">get_self_skill_store</span>(<span class="params">user_name</span>):</span><br><span class="line">    <span class="comment"># 对外统一从这里取：同一个用户永远拿到同一个实例</span></span><br><span class="line">    <span class="keyword">if</span> user_name <span class="keyword">not</span> <span class="keyword">in</span> dict_user2store:</span><br><span class="line">        dict_user2store[user_name] = SelfSkillStore(user_name)</span><br><span class="line">    <span class="keyword">return</span> dict_user2store[user_name]</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">SelfSkillStore</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;管理某个用户自动生成的 skill：文件读写 + 向量库同步 + 检索。&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, user_name</span>):</span><br><span class="line">        <span class="variable language_">self</span>.user_name = user_name</span><br><span class="line">        <span class="variable language_">self</span>.skills_dir = Path(USER_DIR) / user_name / SELF_SKILLS_DIRNAME</span><br><span class="line">        <span class="variable language_">self</span>.db_dir = <span class="variable language_">self</span>.skills_dir / DB_DIRNAME</span><br><span class="line">        <span class="comment"># db 文件夹不存在就创建（连同上级的 self_skills 文件夹一起创建）</span></span><br><span class="line">        <span class="variable language_">self</span>.db_dir.mkdir(parents=<span class="literal">True</span>, exist_ok=<span class="literal">True</span>)</span><br><span class="line">        <span class="comment"># 传入 .db 文件路径即 Milvus Lite：文件不存在会新建空库，存在则直接打开</span></span><br><span class="line">        <span class="variable language_">self</span>.vector_store = MilvusVectorStore(get_embedder(), <span class="built_in">str</span>(<span class="variable language_">self</span>.db_dir / DB_FILENAME))</span><br><span class="line">        <span class="comment"># 集合已存在则什么都不做；新库则创建空集合</span></span><br><span class="line">        <span class="variable language_">self</span>.vector_store.create_collection(SKILL_COLLECTION)</span><br><span class="line">        <span class="comment"># 重新打开已有 db 时集合处于未加载状态，必须加载后才能检索</span></span><br><span class="line">        <span class="variable language_">self</span>.vector_store.load_collection(SKILL_COLLECTION)</span><br><span class="line"></span><br><span class="line">    <span class="comment"># ---------- 内部工具 ----------</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">delete_skill</span>(<span class="params">self, skill_name</span>):</span><br><span class="line">        <span class="comment"># 删除 skill：先删文件夹，再删向量库记录</span></span><br><span class="line">        <span class="comment"># 顺序不能反：如果先删向量记录、文件夹删除失败，会留下检索不到、又无法重新新增（提示已存在）的孤儿文件；</span></span><br><span class="line">        <span class="comment"># 反过来，向量记录残留只会在读不到文件时被跳过，不会出错</span></span><br><span class="line">        <span class="comment"># 先校验名字：名字会拼进路径，校验可以防止 rmtree 删到 self_skills 之外的文件夹</span></span><br><span class="line">        <span class="variable language_">self</span>.check_skill_name(skill_name)</span><br><span class="line">        skill_dir = <span class="variable language_">self</span>.skills_dir / skill_name</span><br><span class="line">        <span class="keyword">if</span> <span class="keyword">not</span> <span class="variable language_">self</span>.get_skill_path(skill_name).exists():</span><br><span class="line">            <span class="keyword">raise</span> ValueError(<span class="string">&quot;skill 不存在：&quot;</span> + skill_name)</span><br><span class="line">        <span class="comment"># 删除整个 skill 文件夹（里面的 SKILL.md 一起删）</span></span><br><span class="line">        shutil.rmtree(skill_dir)</span><br><span class="line">        <span class="comment"># 按 name 删除向量库里的记录</span></span><br><span class="line">        <span class="variable language_">self</span>.vector_store.delete_by_filter(SKILL_COLLECTION, &#123;<span class="string">&quot;name&quot;</span>: skill_name&#125;)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">check_skill_name</span>(<span class="params">self, skill_name</span>):</span><br><span class="line">        <span class="comment"># 校验 skill 名，不合法直接抛异常</span></span><br><span class="line">        <span class="keyword">if</span> <span class="keyword">not</span> SKILL_NAME_PATTERN.fullmatch(skill_name) <span class="keyword">or</span> skill_name == RESERVED_NAME:</span><br><span class="line">            <span class="keyword">raise</span> ValueError(<span class="string">&quot;skill 名不合法：&quot;</span> + skill_name)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get_skill_path</span>(<span class="params">self, skill_name</span>):</span><br><span class="line">        <span class="comment"># 统一在这里拼 SKILL.md 的路径</span></span><br><span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.skills_dir / skill_name / SKILL_FILENAME</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">build_embed_text</span>(<span class="params">self, skill_name, skill_description</span>):</span><br><span class="line">        <span class="comment"># 被向量化的文本：名称 + 说明（content 不进向量库）</span></span><br><span class="line">        <span class="keyword">return</span> skill_name + <span class="string">&quot;：&quot;</span> + skill_description</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">write_skill_file</span>(<span class="params">self, skill_name, skill_description, skill_content</span>):</span><br><span class="line">        <span class="comment"># 写 SKILL.md：开头是 frontmatter（name、description），后面是正文</span></span><br><span class="line">        <span class="comment"># description 压成一行，保证 frontmatter 能被逐行解析</span></span><br><span class="line">        one_line_description = <span class="string">&quot; &quot;</span>.join(skill_description.split())</span><br><span class="line">        skill_path = <span class="variable language_">self</span>.get_skill_path(skill_name)</span><br><span class="line">        skill_path.parent.mkdir(parents=<span class="literal">True</span>, exist_ok=<span class="literal">True</span>)</span><br><span class="line">        file_text = (</span><br><span class="line">            <span class="string">&quot;---\n&quot;</span></span><br><span class="line">            <span class="string">&quot;name: &quot;</span> + skill_name + <span class="string">&quot;\n&quot;</span></span><br><span class="line">            <span class="string">&quot;description: &quot;</span> + one_line_description + <span class="string">&quot;\n&quot;</span></span><br><span class="line">            <span class="string">&quot;---\n\n&quot;</span></span><br><span class="line">            + skill_content.strip() + <span class="string">&quot;\n&quot;</span></span><br><span class="line">        )</span><br><span class="line">        skill_path.write_text(file_text, encoding=<span class="string">&quot;utf-8&quot;</span>)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">read_skill_file</span>(<span class="params">self, skill_name</span>):</span><br><span class="line">        <span class="comment"># 解析 SKILL.md，返回 (description, content)；文件不存在或格式不对返回 None</span></span><br><span class="line">        skill_path = <span class="variable language_">self</span>.get_skill_path(skill_name)</span><br><span class="line">        <span class="keyword">if</span> <span class="keyword">not</span> skill_path.exists():</span><br><span class="line">            <span class="keyword">return</span> <span class="literal">None</span></span><br><span class="line">        list_line = skill_path.read_text(encoding=<span class="string">&quot;utf-8&quot;</span>).splitlines()</span><br><span class="line">        <span class="keyword">if</span> <span class="keyword">not</span> list_line <span class="keyword">or</span> list_line[<span class="number">0</span>].strip() != <span class="string">&quot;---&quot;</span>:</span><br><span class="line">            <span class="keyword">return</span> <span class="literal">None</span></span><br><span class="line">        dict_meta = &#123;&#125;</span><br><span class="line">        body_start = <span class="literal">None</span></span><br><span class="line">        <span class="comment"># 逐行读 frontmatter，遇到第二个 --- 结束，正文从下一行开始</span></span><br><span class="line">        <span class="keyword">for</span> index <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">1</span>, <span class="built_in">len</span>(list_line)):</span><br><span class="line">            <span class="keyword">if</span> list_line[index].strip() == <span class="string">&quot;---&quot;</span>:</span><br><span class="line">                body_start = index + <span class="number">1</span></span><br><span class="line">                <span class="keyword">break</span></span><br><span class="line">            <span class="keyword">if</span> <span class="string">&quot;:&quot;</span> <span class="keyword">in</span> list_line[index]:</span><br><span class="line">                meta_key, meta_value = list_line[index].split(<span class="string">&quot;:&quot;</span>, <span class="number">1</span>)</span><br><span class="line">                dict_meta[meta_key.strip()] = meta_value.strip()</span><br><span class="line">        <span class="keyword">if</span> body_start <span class="keyword">is</span> <span class="literal">None</span> <span class="keyword">or</span> <span class="string">&quot;description&quot;</span> <span class="keyword">not</span> <span class="keyword">in</span> dict_meta:</span><br><span class="line">            <span class="keyword">return</span> <span class="literal">None</span></span><br><span class="line">        skill_content = <span class="string">&quot;\n&quot;</span>.join(list_line[body_start:]).strip()</span><br><span class="line">        <span class="keyword">return</span> dict_meta[<span class="string">&quot;description&quot;</span>], skill_content</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">sync_to_rag</span>(<span class="params">self, skill_name, skill_description</span>):</span><br><span class="line">        <span class="comment"># 先说明为什么要「先删再插」。</span></span><br><span class="line">        <span class="comment"># 集合建的时候用了自增主键（auto_id=True），主键由 Milvus 自动生成，我们不知道也不指定。</span></span><br><span class="line">        <span class="comment"># 每次 insert 都会生成一条新记录，不会覆盖旧的。</span></span><br><span class="line">        <span class="comment"># 所以如果只插入不删除，同一个 skill 修改 description 后，向量库里会有两条记录：一条是旧 description 的向量，一条是新的。</span></span><br><span class="line">        <span class="comment"># 检索时旧记录还会被命中，导致结果重复或命中过时的内容。又因为主键不知道，没法直接「按 id 更新」，只能按 metadata 里的 name 找到旧记录删掉，再插入新的。</span></span><br><span class="line"></span><br><span class="line">        <span class="comment"># 把一个 skill 同步进向量库：先按 name 删掉旧记录，再插入新记录</span></span><br><span class="line">        <span class="comment"># （集合用的是自增主键，没法按 id 覆盖，所以用「删除再插入」实现更新）</span></span><br><span class="line">        <span class="variable language_">self</span>.vector_store.delete_by_filter(SKILL_COLLECTION, &#123;<span class="string">&quot;name&quot;</span>: skill_name&#125;)</span><br><span class="line">        <span class="variable language_">self</span>.vector_store.insert(SKILL_COLLECTION, [&#123;</span><br><span class="line">            <span class="string">&quot;content&quot;</span>: <span class="variable language_">self</span>.build_embed_text(skill_name, skill_description),</span><br><span class="line">            <span class="string">&quot;metadata&quot;</span>: &#123;<span class="string">&quot;name&quot;</span>: skill_name&#125;,</span><br><span class="line">        &#125;])</span><br><span class="line"></span><br><span class="line">    <span class="comment"># ---------- 对外功能 ----------</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">add_new_skill</span>(<span class="params">self, skill_name, skill_description, skill_content</span>):</span><br><span class="line">        <span class="comment"># 新增 skill：写文件 + 入库。已存在时报错，由 agent3 改调 modify_skill</span></span><br><span class="line">        <span class="variable language_">self</span>.check_skill_name(skill_name)</span><br><span class="line">        <span class="keyword">if</span> <span class="variable language_">self</span>.get_skill_path(skill_name).exists():</span><br><span class="line">            <span class="keyword">raise</span> ValueError(<span class="string">&quot;skill 已存在：&quot;</span> + skill_name)</span><br><span class="line">        <span class="variable language_">self</span>.write_skill_file(skill_name, skill_description, skill_content)</span><br><span class="line">        <span class="variable language_">self</span>.sync_to_rag(skill_name, skill_description)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">modify_skill</span>(<span class="params">self, skill_name, skill_description=<span class="literal">None</span>, skill_content=<span class="literal">None</span></span>):</span><br><span class="line">        <span class="comment"># 修改已有 skill：传哪个改哪个，没传的保持原样</span></span><br><span class="line">        <span class="variable language_">self</span>.check_skill_name(skill_name)</span><br><span class="line">        old_file = <span class="variable language_">self</span>.read_skill_file(skill_name)</span><br><span class="line">        <span class="keyword">if</span> old_file <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">            <span class="keyword">raise</span> ValueError(<span class="string">&quot;skill 不存在：&quot;</span> + skill_name)</span><br><span class="line">        old_description, old_content = old_file</span><br><span class="line"></span><br><span class="line">        new_description = old_description <span class="keyword">if</span> skill_description <span class="keyword">is</span> <span class="literal">None</span> <span class="keyword">else</span> skill_description</span><br><span class="line">        new_content = old_content <span class="keyword">if</span> skill_content <span class="keyword">is</span> <span class="literal">None</span> <span class="keyword">else</span> skill_content</span><br><span class="line">        <span class="variable language_">self</span>.write_skill_file(skill_name, new_description, new_content)</span><br><span class="line"></span><br><span class="line">        <span class="comment"># 向量只由 name + description 生成，只有 description 变了才需要同步向量库</span></span><br><span class="line">        <span class="keyword">if</span> skill_description <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span> <span class="keyword">and</span> <span class="string">&quot; &quot;</span>.join(skill_description.split()) != old_description:</span><br><span class="line">            <span class="variable language_">self</span>.sync_to_rag(skill_name, new_description)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">search</span>(<span class="params">self, query_text, top_k</span>):</span><br><span class="line">        <span class="comment"># 检索：返回 [&#123;&quot;name&quot;: skill名, &quot;score&quot;: 余弦相似度&#125;, ...]，score 越大越相似</span></span><br><span class="line">        list_hit = <span class="variable language_">self</span>.vector_store.search_dense(SKILL_COLLECTION, query_text, top_k)</span><br><span class="line">        list_result = []</span><br><span class="line">        <span class="keyword">for</span> hit <span class="keyword">in</span> list_hit:</span><br><span class="line">            list_result.append(&#123;<span class="string">&quot;name&quot;</span>: hit[<span class="string">&quot;metadata&quot;</span>][<span class="string">&quot;name&quot;</span>], <span class="string">&quot;score&quot;</span>: hit[<span class="string">&quot;score&quot;</span>]&#125;)</span><br><span class="line">        <span class="keyword">return</span> list_result</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">read_skill_meta</span>(<span class="params">self, skill_name</span>):</span><br><span class="line">        <span class="comment"># 返回 (name, description)，用于注入 system prompt；读不到返回 None</span></span><br><span class="line">        skill_file = <span class="variable language_">self</span>.read_skill_file(skill_name)</span><br><span class="line">        <span class="keyword">if</span> skill_file <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">            <span class="keyword">return</span> <span class="literal">None</span></span><br><span class="line">        <span class="keyword">return</span> skill_name, skill_file[<span class="number">0</span>]</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">read_skill_content</span>(<span class="params">self, skill_name</span>):</span><br><span class="line">        <span class="comment"># 返回正文全文，给「获取 skill 全文」的工具用；读不到返回 None</span></span><br><span class="line">        skill_file = <span class="variable language_">self</span>.read_skill_file(skill_name)</span><br><span class="line">        <span class="keyword">if</span> skill_file <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">            <span class="keyword">return</span> <span class="literal">None</span></span><br><span class="line">        <span class="keyword">return</span> skill_file[<span class="number">1</span>]</span><br></pre></td></tr></table></figure>
+<p><strong>代码说明</strong></p>
+<p><code>self_skill_store.py</code> 负责管理用户自动生成的
+Skill，包括文件读写、向量库同步和检索。每个 Skill
+对应一个独立文件夹，内部保存 <code>SKILL.md</code>。</p>
+<p>文件是 Skill 内容的唯一来源，向量库只保存
+<code>name + description</code> 的向量，用于检索 Skill。</p>
+<p>主要函数：</p>
+<ol type="1">
+<li><code>add_new_skill</code>：新增
+Skill，写入文件并同步到向量库；已存在则报错，由 Agent3 改为调用
+<code>modify_skill</code>。</li>
+<li><code>modify_skill</code>：修改已有 Skill，只有 description
+变化时才需要同步向量库。</li>
+<li><code>delete_skill</code>：删除
+Skill，先删除文件夹，再删除向量库记录，顺序不能反过来。</li>
+<li><code>search</code>：根据查询文本检索，返回
+<code>[&#123;"name": skill名, "score": 相似度&#125;, ...]</code>。</li>
+<li><code>read_skill_meta</code> /
+<code>read_skill_content</code>：前者返回 name 和 description，用于注入
+System Prompt；后者返回 Skill 正文全文。</li>
+</ol>
+<p> </p>
+<p> </p>
+<h3 id="self-skill-分析与管理">2.5 Self Skill 分析与管理</h3>
+<p>这部分逻辑运行在后置 Hook 中，对应 2.2 节提到的「经验沉淀」环节。</p>
+<p>后置 Hook 在 <code>generate</code> 生成最终回复后执行（见第 1
+章）。将 Skill 沉淀放在这里主要有三个原因：</p>
+<ol type="1">
+<li><strong>获取完整对话</strong>：此时用户输入和 Agent
+的最终回复都已经确定，Agent3
+可以同时分析两部分内容，判断用户是否提出了需要长期遵守的规则，以及本轮任务是否成功完成。</li>
+<li><strong>不影响正常回复</strong>：Skill
+沉淀属于额外处理，只在最终回复生成后执行，不会干扰本轮回复的生成和返回。</li>
+<li><strong>符合 Hook 的设计约定</strong>：后置步骤统一接收
+<code>(model_cfg, user_input, final_text, dict_context)</code>，并返回
+<code>final_text</code>。因此，只需要新增一个函数并追加到后置
+<code>list_step</code> 中，不需要修改 <code>generate</code> 本身。</li>
+</ol>
+<p>另外，<code>dict_context</code>
+在前置步骤和后置步骤之间起到了数据传递的作用。前置步骤中 Agent2
+识别出的任务类型 <code>list_task</code>
+会保存在该字典中，后置步骤可以直接读取，不需要重新进行任务分类。</p>
+<p>整体流程如下：</p>
+<ol type="1">
+<li>获取本轮任务类型。</li>
+<li>检索相关的已有 Skill。</li>
+<li>将本轮对话和检索结果交给
+Agent3，判断是否需要<strong>新增</strong>、<strong>修改</strong> Skill
+或<strong>不做处理</strong>。</li>
+<li>根据判断结果执行相应操作。</li>
+</ol>
+<p><strong>代码实现：</strong></p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">evolve_skill</span>(<span class="params">model_cfg, user_input, final_text, dict_context</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;后置步骤：让 agent3 分析本轮的输入和回复，决定新增或修改 skill。</span></span><br><span class="line"><span class="string">    无论成功与否，都原样返回 final_text，出错不影响用户拿到回复。&quot;&quot;&quot;</span></span><br><span class="line">    belong = model_cfg.belong</span><br><span class="line">    <span class="comment"># 全局 cfg 没有用户目录，或者回复为空，直接跳过</span></span><br><span class="line">    <span class="keyword">if</span> belong <span class="keyword">is</span> <span class="literal">None</span> <span class="keyword">or</span> <span class="keyword">not</span> final_text.strip():</span><br><span class="line">        <span class="keyword">return</span> final_text</span><br><span class="line">    <span class="keyword">try</span>:</span><br><span class="line">        skill_store = get_self_skill_store(belong)</span><br><span class="line">        <span class="comment"># 前置步骤里 agent2 识别出的任务类型，例如 [&quot;翻译技术文档&quot;]</span></span><br><span class="line">        <span class="comment"># 前置步骤没跑或没有任务时为空列表（用户直接下规则时 agent2 可能拆不出任务）</span></span><br><span class="line">        list_task = dict_context.get(<span class="string">&quot;list_task&quot;</span>, [])</span><br><span class="line">        <span class="comment"># 1、检索相关已有 skill：有任务类型就用任务类型检索（措辞和 skill 说明更接近），没有就退回用用户输入</span></span><br><span class="line">        list_query = list_task <span class="keyword">if</span> list_task <span class="keyword">else</span> [user_input]</span><br><span class="line">        related_text, list_related_name = build_related_text(skill_store, list_query)  <span class="comment"># (相关技能文本, skill 名列表)</span></span><br><span class="line">        <span class="comment"># 2、让 agent3 判断：不处理 / 新增 / 修改</span></span><br><span class="line">        reply_text = <span class="keyword">await</span> ask_skill_model(user_input, final_text, related_text, list_task)</span><br><span class="line">        <span class="comment"># 记录 agent3 的原始决定，方便确认它每轮都跑了、判断了什么</span></span><br><span class="line">        logger.info(<span class="string">&quot;agent3 的决定：%s&quot;</span>, reply_text)</span><br><span class="line">        decision = parse_decision(reply_text)</span><br><span class="line">        <span class="comment"># 3、解析成功就执行</span></span><br><span class="line">        <span class="keyword">if</span> decision <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br><span class="line">            <span class="keyword">await</span> execute_decision(skill_store, decision, list_related_name)</span><br><span class="line">    <span class="keyword">except</span> Exception:</span><br><span class="line">        <span class="comment"># 记录异常但不抛出，例如 add 时重名、Ollama 没启动</span></span><br><span class="line">        logger.exception(<span class="string">&quot;自增 skill 失败&quot;</span>)</span><br><span class="line">    <span class="keyword">return</span> final_text</span><br></pre></td></tr></table></figure>
+<p>上面的 <code>evolve_skill</code> 是后置 Hook 的具体实现，负责让
+Agent3 分析本轮对话，并决定新增 Skill、修改已有 Skill 或不做处理。</p>
+<p>具体流程如下：</p>
+<ol type="1">
+<li><strong>跳过判断</strong>：如果当前使用的是全局配置（<code>belong</code>
+为空），或者 Agent 的最终回复为空，则直接返回。</li>
+<li><strong>确定检索依据</strong>：优先使用前置步骤中 Agent2
+识别出的任务类型 <code>list_task</code>。因为任务类型的描述通常与 Skill
+的 description
+更接近，检索效果更好。如果没有识别出任务类型，例如用户直接提出规则，则使用
+<code>user_input</code> 作为检索内容。</li>
+<li><strong>检索相关 Skill</strong>：调用
+<code>build_related_text</code>，获取相关 Skill 的文本和名称列表，供
+Agent3 参考。</li>
+<li><strong>Agent3 判断</strong>：调用
+<code>ask_skill_model</code>，将用户输入、最终回复、相关 Skill
+和任务类型交给 <code>SkillModel</code>。模型返回 JSON 后，通过
+<code>parse_decision</code> 解析，再交给 <code>execute_decision</code>
+执行。</li>
+<li><strong>异常处理</strong>：整个过程使用 <code>try/except</code>
+包裹。无论执行成功还是失败，最终都会原样返回
+<code>final_text</code>。异常只记录日志，不影响用户正常获取回复。</li>
+</ol>
+<p>其中，<code>ask_skill_model</code> 会将相关参数交给
+<code>skill_model.py</code> 中的 <code>SkillModel</code> 处理。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> ollama <span class="keyword">import</span> AsyncClient</span><br><span class="line"><span class="keyword">from</span> .model <span class="keyword">import</span> Model</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">SkillModel</span>(<span class="title class_ inherited__">Model</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;agent3 使用的模型，有两个用途：</span></span><br><span class="line"><span class="string">    1、generate：分析一轮对话，决定是否新增或修改 skill；</span></span><br><span class="line"><span class="string">    2、merge：修改 skill 时，把新旧正文合并，防止丢掉原有的规则。</span></span><br><span class="line"><span class="string">    写法同 TaskModel，使用 Ollama 的 Qwen3，不持有对话状态。&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 判断用的系统提示词：规定什么算技能、怎么按任务类型组织技能、怎么写正文，以及输出格式（只输出 JSON 对象）</span></span><br><span class="line">    SYSTEM_PROMPT = <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">    你是技能库管理员。根据「用户输入」和「助手回复」，判断是否需要新增或修改技能。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    技能的定义：针对「某一类任务」，用户要求助手今后遵守的规则或做法。</span></span><br><span class="line"><span class="string">    技能是写给助手看的行为指南，不是知识库，也不是对话记录。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    只有符合下面情况之一，才创建或修改技能：</span></span><br><span class="line"><span class="string">    A、用户明确提出了今后处理某类任务的规则、偏好或纠正（例如「写提交信息标题不超过 50 字」「整理会议纪要时按议题分段」「讲解代码时先给结论」「写周报时不要出现某个词」）。</span></span><br><span class="line"><span class="string">    B、助手成功完成了一个有多个步骤的任务，并且这套步骤换成同类的其他任务同样适用。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    以下情况一律输出 none：</span></span><br><span class="line"><span class="string">    1、闲聊、问候、一次性的事实问答。</span></span><br><span class="line"><span class="string">    2、用户提供一段材料，让助手翻译、总结、改写、润色、解释，却没有提出任何规则。材料里写的内容（包括材料里描述的流程和步骤）是用户的材料，不是助手的技能，不能当成技能内容。</span></span><br><span class="line"><span class="string">    3、材料里的具体内容（原文、数据、人名、数字）不是规则，不能写进技能。但用户对词语、格式、语气、顺序的要求是规则，即使只涉及一个词，也要新增或修改，不能因为它「太具体」就输出 none。</span></span><br><span class="line"><span class="string">    4、用户的个人信息。</span></span><br><span class="line"><span class="string">    5、没有成功完成的任务。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    技能的组织方式（很重要）：</span></span><br><span class="line"><span class="string">    1、一个任务类型对应一个技能。任务类型概括成「动词+对象」，例如「整理会议纪要」「撰写产品周报」「编写 git 提交信息」。</span></span><br><span class="line"><span class="string">    2、新增时，name 写成「任务类型+的规则」，例如「整理会议纪要的规则」。不要用某一条具体规则来命名，例如不要写「纪要不写主持人姓名」「周报不超过一页」。name 只能用文字、数字、下划线、短横线，不要有空格。</span></span><br><span class="line"><span class="string">    3、description 只写适用的任务类型，写成「XX时使用」，不要写具体规则的内容。</span></span><br><span class="line"><span class="string">       如果输入里给出了「本轮任务类型」，description 沿用它的说法；没有就根据用户的话自己概括。</span></span><br><span class="line"><span class="string">    4、新规则属于某个已有技能的任务类型时，用 modify，把新规则作为新条目加进去，不要新增一个技能。只有任务类型和所有已有技能都不同，才新增。</span></span><br><span class="line"><span class="string">    5、规则再窄（只涉及一个词、一个符号），也要放进对应任务类型的技能里，不要因为规则太窄就输出 none。</span></span><br><span class="line"><span class="string">    6、任务类型有包含关系时，归入范围更大的已有技能，不要另建一个。例如已有「编写git提交信息的规则」，用户提出「写 docs 类提交信息」的规则，应该修改已有技能，并在条目里写明适用范围（「写 docs 类提交信息时……」），而不是新增「编写docs类提交信息的规则」。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    写正文时：</span></span><br><span class="line"><span class="string">    1、一条规则一个条目，用「1、2、3、」编号。</span></span><br><span class="line"><span class="string">    2、条目必须忠实表达用户的原话：不要改成别的意思，不要添加用户没说过的规则，不要扩大或缩小适用范围。</span></span><br><span class="line"><span class="string">       用户说「所有标题」就不能写成只针对某一个标题；用户只提到「第一段」，也不能扩大成所有段落。</span></span><br><span class="line"><span class="string">    3、规则只适用于任务类型下的某个子范围时，条目里要写明这个范围。</span></span><br><span class="line"><span class="string">    4、modify 时 content 是完整正文：保留原有的全部条目，再加上新条目；用户是在纠正某一条规则时，只改那一条。</span></span><br><span class="line"><span class="string">    5、不要照抄本次对话里的材料、译文或具体数据。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    已有技能的处理：</span></span><br><span class="line"><span class="string">    「相关已有技能」是按相似度检索出来的，可能与本次任务无关，无关的直接忽略，不要为了用上它而去修改。</span></span><br><span class="line"><span class="string">    modify 只在用户本轮提出了新规则或纠正时使用。用户只是让助手完成任务、没有提出规则时，不要修改已有技能，输出 none。</span></span><br><span class="line"><span class="string">    modify 的 name 必须从「相关已有技能」里逐字复制，绝对不能自己起名字，也不能用「本轮任务类型」当名字。modify 不要写 description。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    示例：</span></span><br><span class="line"><span class="string">    例1（新增）：没有相关已有技能，用户说「以后写 git 提交信息，标题不超过 50 字，用祈使句」，输出：</span></span><br><span class="line"><span class="string">    &#123;&quot;action&quot;: &quot;add&quot;, &quot;name&quot;: &quot;编写git提交信息的规则&quot;, &quot;description&quot;: &quot;编写 git 提交信息时使用&quot;, &quot;content&quot;: &quot;1、标题不超过 50 字。\\n2、标题用祈使句。&quot;&#125;</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    例2（修改）：已有技能「编写git提交信息的规则」，正文是上面的两条，用户说「提交信息里别用 emoji」，输出：</span></span><br><span class="line"><span class="string">    &#123;&quot;action&quot;: &quot;modify&quot;, &quot;name&quot;: &quot;编写git提交信息的规则&quot;, &quot;content&quot;: &quot;1、标题不超过 50 字。\\n2、标题用祈使句。\\n3、提交信息里不使用 emoji。&quot;&#125;</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    例3（新增，规则只涉及一个词）：没有相关已有技能，用户说「写周报时，不要出现「本周」两个字，直接写日期范围」，输出：</span></span><br><span class="line"><span class="string">    &#123;&quot;action&quot;: &quot;add&quot;, &quot;name&quot;: &quot;撰写周报的规则&quot;, &quot;description&quot;: &quot;撰写周报时使用&quot;, &quot;content&quot;: &quot;1、不使用「本周」一词，直接写具体的日期范围。&quot;&#125;</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    例4（子类归入已有技能）：已有技能「编写git提交信息的规则」，正文是例1的两条，本轮任务类型是「编写 docs 类 git 提交信息」，用户说「写 docs 类提交时，标题以 docs: 开头」，输出（name 逐字沿用已有技能的名字，没有写 description）：</span></span><br><span class="line"><span class="string">    &#123;&quot;action&quot;: &quot;modify&quot;, &quot;name&quot;: &quot;编写git提交信息的规则&quot;, &quot;content&quot;: &quot;1、标题不超过 50 字。\\n2、标题用祈使句。\\n3、写 docs 类提交信息时，标题以 docs: 开头。&quot;&#125;</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    例5（不处理）：用户贴了一段讲「服务器每周日凌晨重启」的通知，让助手改写得更正式，没有提出任何规则，输出：</span></span><br><span class="line"><span class="string">    &#123;&quot;action&quot;: &quot;none&quot;&#125;</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">    输出必须是一个 JSON 对象，只能是下面三种之一：</span></span><br><span class="line"><span class="string">    &#123;&quot;action&quot;: &quot;none&quot;&#125;</span></span><br><span class="line"><span class="string">    &#123;&quot;action&quot;: &quot;add&quot;, &quot;name&quot;: &quot;技能名&quot;, &quot;description&quot;: &quot;一句话说明&quot;, &quot;content&quot;: &quot;技能正文&quot;&#125;</span></span><br><span class="line"><span class="string">    &#123;&quot;action&quot;: &quot;modify&quot;, &quot;name&quot;: &quot;已有技能名&quot;, &quot;content&quot;: &quot;修改后的完整正文&quot;&#125;</span></span><br><span class="line"><span class="string">    modify 的 content 必须是修改后的完整正文，不能只写改动的部分。</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 合并用的系统提示词：保证修改技能时不丢掉原有的具体规则</span></span><br><span class="line">    MERGE_PROMPT = <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">你负责合并技能正文。给你「原正文」和「新正文」，新正文是修改后的版本，可能丢掉了原正文里的内容。</span></span><br><span class="line"><span class="string">请输出最终正文，要求：</span></span><br><span class="line"><span class="string">1、新正文里的所有内容都保留。</span></span><br><span class="line"><span class="string">2、原正文里的每一条规则、例子、条件、数字、具体名称，都必须出现在最终正文里。</span></span><br><span class="line"><span class="string">   只有一种情况可以去掉：新正文用完全相同的意思重复表达了它，只是换了说法。</span></span><br><span class="line"><span class="string">3、不能因为新正文里有一条更宽泛的规则，就删掉原正文里更具体的条目。</span></span><br><span class="line"><span class="string">   例如新正文说「所有标题不超过 50 字」，原正文里「第一个标题不超过 30 字」这类具体条目仍然要保留。</span></span><br><span class="line"><span class="string">4、如果原正文和新正文直接冲突（同一件事要求相反），以新正文为准，去掉原正文里冲突的那条。</span></span><br><span class="line"><span class="string">5、按条目整理排版，只合并意思完全相同的重复内容，不要添加原来没有的内容。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">示例：</span></span><br><span class="line"><span class="string">原正文：编写 git 提交信息时，fix 类提交要在标题里写明 issue 编号。</span></span><br><span class="line"><span class="string">新正文：编写 git 提交信息时，标题统一使用英文祈使句。</span></span><br><span class="line"><span class="string">输出：</span></span><br><span class="line"><span class="string">&#123;&quot;content&quot;: &quot;编写 git 提交信息时：\\n1、标题统一使用英文祈使句。\\n2、fix 类提交要在标题里写明 issue 编号。&quot;&#125;</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">输出必须是一个 JSON 对象：&#123;&quot;content&quot;: &quot;最终正文&quot;&#125;</span></span><br><span class="line"><span class="string">&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, model_name=<span class="string">&quot;qwen3:8b&quot;</span>, host=<span class="string">&quot;http://localhost:11434&quot;</span></span>):</span><br><span class="line">        <span class="variable language_">self</span>.model_name = model_name</span><br><span class="line">        <span class="variable language_">self</span>.client = AsyncClient(host=host)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">chat_json</span>(<span class="params">self, system_prompt, messages</span>):</span><br><span class="line">        <span class="comment"># 两个用途共用的调用：在 messages 最前面补上指定的系统提示词，要求模型输出 JSON，返回纯文本</span></span><br><span class="line">        full_messages = [&#123;<span class="string">&quot;role&quot;</span>: <span class="string">&quot;system&quot;</span>, <span class="string">&quot;content&quot;</span>: system_prompt&#125;] + messages</span><br><span class="line"></span><br><span class="line">        response = <span class="keyword">await</span> <span class="variable language_">self</span>.client.chat(</span><br><span class="line">            model=<span class="variable language_">self</span>.model_name,</span><br><span class="line">            messages=full_messages,</span><br><span class="line">            stream=<span class="literal">False</span>,</span><br><span class="line">            <span class="comment"># 关闭思考过程，加快速度，避免思考文本干扰 JSON 解析</span></span><br><span class="line">            <span class="comment"># 如果你的 ollama 库版本不支持 think 参数，删掉这一行</span></span><br><span class="line">            think=<span class="literal">False</span>,</span><br><span class="line">            <span class="comment"># 让 Ollama 约束输出为合法 JSON，减少解析失败</span></span><br><span class="line">            <span class="built_in">format</span>=<span class="string">&quot;json&quot;</span>,</span><br><span class="line">            options=&#123;<span class="string">&quot;temperature&quot;</span>: <span class="number">0</span>&#125;,</span><br><span class="line">        )</span><br><span class="line">        <span class="keyword">return</span> response.message.content</span><br><span class="line"></span><br><span class="line">    <span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">generate</span>(<span class="params">self, messages, tools=<span class="literal">None</span></span>):</span><br><span class="line">        <span class="comment"># 用途 1：判断是否新增或修改 skill</span></span><br><span class="line">        <span class="keyword">return</span> <span class="keyword">await</span> <span class="variable language_">self</span>.chat_json(<span class="variable language_">self</span>.SYSTEM_PROMPT, messages)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">merge</span>(<span class="params">self, messages</span>):</span><br><span class="line">        <span class="comment"># 用途 2：合并新旧正文</span></span><br><span class="line">        <span class="keyword">return</span> <span class="keyword">await</span> <span class="variable language_">self</span>.chat_json(<span class="variable language_">self</span>.MERGE_PROMPT, messages)</span><br></pre></td></tr></table></figure>
+<p><code>SkillModel</code> 继承自 <code>Model</code>，实现方式与
+<code>TaskModel</code> 类似，使用 Ollama 上的 Qwen3
+模型，不保存对话状态。</p>
+<p>它主要有两个用途：</p>
+<ol type="1">
+<li><code>generate</code>：分析本轮对话，判断是否需要新增或修改
+Skill，使用 <code>SYSTEM_PROMPT</code>。</li>
+<li><code>merge</code>：修改已有 Skill
+时，合并新旧正文，避免丢失原有规则，使用
+<code>MERGE_PROMPT</code>。</li>
+</ol>
+<p>两个方法共用 <code>chat_json</code>，负责在 messages
+前添加对应的系统提示词，再调用 Ollama 模型。</p>
+<p>调用时主要设置了三个参数：</p>
+<ul>
+<li><code>think=False</code>：关闭思考过程，加快调用速度，避免思考文本干扰
+JSON 解析。如果当前 Ollama 库版本不支持该参数，可以删除。</li>
+<li><code>format="json"</code>：约束模型输出合法
+JSON，减少解析失败的情况。</li>
+<li><code>temperature=0</code>：降低输出随机性，使判断结果更加稳定。</li>
+</ul>
+<p><code>SYSTEM_PROMPT</code> 的设计要点：</p>
+<ol type="1">
+<li><strong>明确 Skill 的定义</strong>：Skill
+是针对某一类任务，用户要求助手今后遵守的规则或做法。它是写给助手的行为指南，而不是知识库或对话记录。</li>
+<li><strong>明确创建条件</strong>：只有用户明确提出长期规则、偏好或纠正，或者助手成功完成了可复用于同类任务的多步骤任务，才创建或修改
+Skill。</li>
+<li><strong>按任务类型组织</strong>：一个任务类型对应一个 Skill。name
+写成"XX的规则"，其中 XX
+是任务类型，例如"整理会议纪要的规则"。<code>description</code>
+只描述适用的任务类型。新规则属于已有 Skill 时使用
+<code>modify</code>，任务类型存在包含关系时归入范围更大的 Skill。</li>
+<li><strong>规范正文格式</strong>：一条规则对应一个编号条目，必须忠实表达用户原意，不擅自增加规则，也不扩大或缩小适用范围。修改时必须输出完整正文。</li>
+<li><strong>提供示例并约束输出</strong>：通过五个示例覆盖新增、修改、单词级规则、子类归入已有
+Skill 和不处理等情况，并将输出限制为三种 JSON
+格式：<code>none</code>、<code>add</code> 和 <code>modify</code>。</li>
+</ol>
+<p>其中，<code>modify</code> 的 <code>name</code> 必须直接从检索到的相关
+Skill 中复制，不能自行命名；<code>content</code>
+必须是修改后的完整正文，而不是仅包含修改部分。</p>
+<p><code>MERGE_PROMPT</code>
+的作用是防止修改时丢规则：要求模型输出完整正文，对 8B
+这类小模型来说容易漏掉原有条目，所以再做一次合并作为兜底。规则是新旧内容全部保留，只有直接冲突时以新正文为准。</p>
+<p>合并规则主要有五点：</p>
+<ol type="1">
+<li>新正文中的所有内容都必须保留。</li>
+<li>原正文中的规则、示例、条件、数字和具体名称也必须保留。</li>
+<li>不能因为新正文增加了更宽泛的规则，就删除原正文中更具体的规则。</li>
+<li>如果新旧正文存在直接冲突，以新正文为准。</li>
+<li>只合并意思完全相同的重复内容，不擅自增加其他内容。</li>
+</ol>
+<p>最终要求模型输出一个 JSON 对象，其中 <code>content</code>
+为合并后的完整正文。</p>
+<p> </p>
+<p> </p>
+<h3 id="检索与拼接-self-skill">2.6 检索与拼接 Self Skill</h3>
+<p>这部分发生在前置 Hook 中，对应 2.2 中提到的「使用」环节。</p>
+<p>前置 Hook 在 <code>generate</code> 进入 <code>loop</code>
+之前执行，因此可以修改本轮的 System Prompt。检索到的 skill
+只需要在当前轮次生效，所以直接追加到本轮的 System Prompt 中，不会修改
+Agent 自身保存的 <code>system_prompt</code>。</p>
+<p>整体流程如下：首先拆分用户输入中的任务类型，然后根据任务类型检索
+skill 库，读取命中的
+skill，再将其整理成适用于本次请求的规则列表，最后追加到 System
+Prompt。</p>
+<p>前置 Hook <code>inject_skill</code> 的实现如下：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">inject_skill</span>(<span class="params">model_cfg, user_input, system_prompt, history_messages, dict_context</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;前置步骤：拆分 task -&gt; RAG 搜索 -&gt; 读取命中 skill -&gt; 整理成规则列表 -&gt; 追加到 system prompt。</span></span><br><span class="line"><span class="string">    拆出的 task 会存进 dict_context[&quot;list_task&quot;]，供后置步骤使用。</span></span><br><span class="line"><span class="string">    任何一步没有结果或出错，都原样返回，不影响主流程。&quot;&quot;&quot;</span></span><br><span class="line">    belong = model_cfg.belong</span><br><span class="line">    <span class="comment"># 全局 cfg 没有用户目录，没有自增 skill 可用，直接跳过</span></span><br><span class="line">    <span class="keyword">if</span> belong <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">        <span class="keyword">return</span> user_input, system_prompt, history_messages</span><br><span class="line">    <span class="keyword">try</span>:</span><br><span class="line">        <span class="comment"># 1、拆分 task，拆不出来就跳过</span></span><br><span class="line">        list_task = <span class="keyword">await</span> split_tasks(user_input)</span><br><span class="line">        <span class="comment"># 不管有没有拆出来都存进共享字典，例如 [&quot;撰写周报&quot;]，没有任务时是 []</span></span><br><span class="line">        dict_context[<span class="string">&quot;list_task&quot;</span>] = list_task</span><br><span class="line">        <span class="comment"># 日志输出示例：agent2 拆出的 task：[&#x27;撰写周报&#x27;]</span></span><br><span class="line">        logger.info(<span class="string">&quot;agent2 拆出的 task：%s&quot;</span>, list_task)</span><br><span class="line">        <span class="keyword">if</span> <span class="keyword">not</span> list_task:</span><br><span class="line">            <span class="keyword">return</span> user_input, system_prompt, history_messages</span><br><span class="line">        <span class="comment"># 2、用 task 去 RAG 搜索，没有超过阈值的命中就跳过</span></span><br><span class="line">        list_name_score = search_skill_names(list_task, belong)  <span class="comment"># [(skill 名, 相似度), ...]，已按相似度从高到低排序</span></span><br><span class="line">        <span class="keyword">if</span> <span class="keyword">not</span> list_name_score:</span><br><span class="line">            logger.info(<span class="string">&quot;没有过线的 skill，不注入&quot;</span>)</span><br><span class="line">            <span class="keyword">return</span> user_input, system_prompt, history_messages</span><br><span class="line">        list_skill_name = []</span><br><span class="line">        list_summary = []</span><br><span class="line">        <span class="keyword">for</span> skill_name, skill_score <span class="keyword">in</span> list_name_score:</span><br><span class="line">            list_skill_name.append(skill_name)</span><br><span class="line">            list_summary.append(skill_name + <span class="string">&quot;（&quot;</span> + <span class="built_in">format</span>(skill_score, <span class="string">&quot;.3f&quot;</span>) + <span class="string">&quot;）&quot;</span>)</span><br><span class="line">        <span class="comment"># 日志输出示例：</span></span><br><span class="line">        <span class="comment"># 过线的 skill：撰写周报的规则（0.712）、整理会议纪要的规则（0.634）</span></span><br><span class="line">        logger.info(<span class="string">&quot;过线的 skill：%s&quot;</span>, <span class="string">&quot;、&quot;</span>.join(list_summary))</span><br><span class="line">        <span class="comment"># 3、读取命中 skill 的名称、说明和正文（整理前的原文）</span></span><br><span class="line">        raw_skill_text = build_raw_skill_text(belong, list_skill_name)</span><br><span class="line">        <span class="keyword">if</span> raw_skill_text <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">            <span class="keyword">return</span> user_input, system_prompt, history_messages</span><br><span class="line">        logger.info(<span class="string">&quot;整理前的 skill 内容：\n%s&quot;</span>, raw_skill_text)</span><br><span class="line">        <span class="comment"># 4、让 agent2 整理成适用于本次请求的规则列表</span></span><br><span class="line">        <span class="keyword">try</span>:</span><br><span class="line">            organized_text = <span class="keyword">await</span> organize_rules(user_input, list_task, raw_skill_text)</span><br><span class="line">        <span class="keyword">except</span> Exception:</span><br><span class="line">            <span class="comment"># 整理失败时退回整理前的原文，宁可注入得啰嗦一点，也不要丢掉规则</span></span><br><span class="line">            logger.exception(<span class="string">&quot;整理 skill 规则失败，改用整理前的原文&quot;</span>)</span><br><span class="line">            inject_text = <span class="string">&quot;以下是与当前请求相关的技能，处理请求时必须遵守其中的规则：\n\n&quot;</span> + raw_skill_text</span><br><span class="line">        <span class="keyword">else</span>:</span><br><span class="line">            <span class="keyword">if</span> <span class="keyword">not</span> organized_text:</span><br><span class="line">                logger.info(<span class="string">&quot;整理后没有适用的规则，不注入&quot;</span>)</span><br><span class="line">                <span class="keyword">return</span> user_input, system_prompt, history_messages</span><br><span class="line">            <span class="comment"># 注入文本示例：</span></span><br><span class="line">            <span class="comment"># 以下是处理当前请求时必须遵守的规则：</span></span><br><span class="line">            <span class="comment"># 1、不使用「本周」一词，直接写具体的日期范围。</span></span><br><span class="line">            inject_text = <span class="string">&quot;以下是处理当前请求时必须遵守的规则：\n&quot;</span> + organized_text</span><br><span class="line">        logger.info(<span class="string">&quot;追加到 system prompt 的内容：\n%s&quot;</span>, inject_text)</span><br><span class="line">        <span class="comment"># 5、追加到 system prompt（只对本轮有效，不会写回 agent 的 system_prompt）</span></span><br><span class="line">        <span class="keyword">return</span> user_input, system_prompt + <span class="string">&quot;\n\n&quot;</span> + inject_text, history_messages</span><br><span class="line">    <span class="keyword">except</span> Exception:</span><br><span class="line">        <span class="comment"># agent2、向量库出错时退回原样，保证主 agent 正常处理；异常记录到日志，避免静默失败</span></span><br><span class="line">        logger.exception(<span class="string">&quot;注入 skill 失败&quot;</span>)</span><br><span class="line">        <span class="keyword">return</span> user_input, system_prompt, history_messages</span><br></pre></td></tr></table></figure>
+<p>具体分为以下几个步骤：</p>
+<ol type="1">
+<li><strong>跳过判断</strong>：全局 cfg
+没有用户目录（<code>belong</code> 为空）时，说明没有可用的 Self
+Skill，直接返回。</li>
+<li><strong>拆分任务类型</strong>：调用 <code>split_tasks</code>，由
+agent2 将用户输入概括成任务类型列表，例如
+<code>["撰写周报"]</code>。无论拆分结果是否为空，都会存入
+<code>dict_context["list_task"]</code>，供后置 Hook 中的
+<code>evolve_skill</code> 直接使用。</li>
+<li><strong>检索 Skill</strong>：调用
+<code>search_skill_names</code>，根据任务类型检索 skill
+库，只保留相似度超过阈值的结果。如果没有符合条件的
+skill，则跳过注入。</li>
+</ol>
+<p>这里使用任务类型而不是原始用户输入进行检索，是因为任务类型与 skill 的
+<code>name: description</code>
+在表达方式上更加接近，也能减少用户输入中具体内容对检索结果的干扰。</p>
+<ol start="4" type="1">
+<li><strong>读取与整理</strong>：调用
+<code>build_raw_skill_text</code>，读取命中 skill
+的名称、说明和正文。随后交给 agent2 的
+<code>organize_rules</code>，筛选并整理出适用于本次请求的规则列表。</li>
+<li><strong>追加到 System Prompt</strong>：将整理后的规则追加到本轮的
+System Prompt 中，使主 Agent 在处理当前请求时遵守这些规则。</li>
+</ol>
+<p>整个过程包含两层容错：</p>
+<ul>
+<li><strong>规则整理失败</strong>：退回使用整理前的 skill
+原文进行注入。这样虽然可能包含一些无关内容，但可以避免因整理失败而丢失原有规则。</li>
+<li><strong>其他步骤出错</strong>：直接返回原始的用户输入、System Prompt
+和历史消息，仅记录异常日志，不影响主 Agent 的正常运行。</li>
+</ul>
+<p><code>split_tasks</code> 和 <code>organize_rules</code> 都交给
+<code>task_model.py</code> 中的 <code>TaskModel</code>
+处理，具体实现如下：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> ollama <span class="keyword">import</span> AsyncClient</span><br><span class="line"><span class="keyword">from</span> .model <span class="keyword">import</span> Model</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">TaskModel</span>(<span class="title class_ inherited__">Model</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;agent2 使用的模型，有两个用途：</span></span><br><span class="line"><span class="string">    1、generate：识别用户输入里有哪些「任务类型」；</span></span><br><span class="line"><span class="string">    2、organize：把检索到的 skill 整理成适用于本次请求的规则列表。</span></span><br><span class="line"><span class="string">    同 CompressModel 一样，使用 Ollama 的 Qwen3，不持有对话状态，可被多处共用。&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 拆分用的系统提示词：要求输出抽象的任务类型而不是具体内容，没有任务时输出 []</span></span><br><span class="line">    <span class="comment"># 输出的任务类型会拿去和 skill 的「名称：说明」做向量检索，所以要写得短而概括</span></span><br><span class="line">    SYSTEM_PROMPT = <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">你是任务类型识别器。阅读用户输入，识别用户要助手完成哪些事，每件事概括成一个「任务类型」。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">任务类型的写法：</span></span><br><span class="line"><span class="string">1、用「动词+对象」的短语说明这是哪一类任务，一般不超过 15 个字，例如「整理会议纪要」「撰写产品周报」「编写 SQL 查询」。</span></span><br><span class="line"><span class="string">2、不要照抄用户给出的具体内容（原文、代码、数据、人名、数字）。只保留能说明类型的信息：语言、体裁、领域。体裁和领域只有从用户的话或材料里能明确看出来时才写，看不出来就不写。</span></span><br><span class="line"><span class="string">3、输入里有多件事就拆成多个类型，同一类型不要重复。</span></span><br><span class="line"><span class="string">4、任务类型只写类型本身，不要加括号，不要写规则或要求的细节。用户是在对某类任务提规则时，任务类型也只写这一类任务本身，例如「撰写周报」。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">没有具体要完成的任务时输出 []，包括：问候、闲聊、感谢、询问助手的能力、只说「等会再做」「先不用」这类没有给出实际任务的话。</span></span><br><span class="line"><span class="string">注意：用户对某类任务提出规则或偏好（例如「写周报时不要用某个词」）不算没有任务，输出该类任务的类型。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">只输出 JSON 字符串数组，不要输出其他任何内容。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">示例：</span></span><br><span class="line"><span class="string">用户输入：你好</span></span><br><span class="line"><span class="string">输出：[]</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">用户输入：把这份会议录音的转写文本整理成纪要：（转写文本）</span></span><br><span class="line"><span class="string">输出：[&quot;整理会议纪要&quot;]</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">用户输入：帮我写一条 git 提交信息，再解释一下 rebase 和 merge 的区别：（改动说明）</span></span><br><span class="line"><span class="string">输出：[&quot;编写 git 提交信息&quot;, &quot;解答 git 知识问题&quot;]</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">用户输入：写周报时，不要出现「本周」这个词，直接写日期范围</span></span><br><span class="line"><span class="string">输出：[&quot;撰写周报&quot;]</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">用户输入：把下面这条查询改成按日期倒序：SELECT * FROM orders</span></span><br><span class="line"><span class="string">输出：[&quot;修改 SQL 查询&quot;]</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">用户输入：Linux 里 hard link 和 soft link 有什么区别？</span></span><br><span class="line"><span class="string">输出：[&quot;解答 Linux 知识问题&quot;]</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">用户输入：谢谢，你先等一下，我一会儿把文件发给你</span></span><br><span class="line"><span class="string">输出：[]</span></span><br><span class="line"><span class="string">&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="comment"># 整理用的系统提示词：把检索到的多个 skill 整理成适用于本次请求的规则列表</span></span><br><span class="line">    ORGANIZE_PROMPT = <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">你是规则整理员。给你「用户输入」「本轮任务类型」和若干「相关技能」（每个技能有名称、说明和规则条目）。</span></span><br><span class="line"><span class="string">请整理出处理这次请求时需要遵守的规则，要求：</span></span><br><span class="line"><span class="string">1、只保留适用于本次请求的规则。技能与本次请求无关，或规则只适用于别的任务类型，就去掉。</span></span><br><span class="line"><span class="string">2、去重和合并：意思相同的条目只保留一条。</span></span><br><span class="line"><span class="string">3、不能因为有一条宽泛的规则，就丢掉另一条里的具体的词、名称、数字。合并时把它们写在同一条里。</span></span><br><span class="line"><span class="string">4、忠实原文：不改变规则的意思，不扩大或缩小适用范围，不添加技能里没有的新规则，不要把具体的词改写成更宽泛的说法。</span></span><br><span class="line"><span class="string">5、规则之间冲突时（同一件事要求相反），保留更具体的那条，去掉另一条。</span></span><br><span class="line"><span class="string">6、只输出整理后的规则，每条一行，用「1、2、3、」编号，不要输出技能名、说明、解释或其他任何内容。</span></span><br><span class="line"><span class="string">7、没有任何适用的规则时，只输出「无」。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">示例1：</span></span><br><span class="line"><span class="string">用户输入：帮我写一条提交信息：（改动说明）</span></span><br><span class="line"><span class="string">本轮任务类型：编写 git 提交信息</span></span><br><span class="line"><span class="string">相关技能：</span></span><br><span class="line"><span class="string">### 编写git提交信息的规则</span></span><br><span class="line"><span class="string">说明：编写 git 提交信息时使用</span></span><br><span class="line"><span class="string">规则：</span></span><br><span class="line"><span class="string">1、标题不超过 50 字。</span></span><br><span class="line"><span class="string">2、标题用祈使句。</span></span><br><span class="line"><span class="string">3、标题不要超过五十个字。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">### 撰写周报的规则</span></span><br><span class="line"><span class="string">说明：撰写周报时使用</span></span><br><span class="line"><span class="string">规则：</span></span><br><span class="line"><span class="string">1、不使用「本周」一词。</span></span><br><span class="line"><span class="string">输出：</span></span><br><span class="line"><span class="string">1、标题不超过 50 字。</span></span><br><span class="line"><span class="string">2、标题用祈使句。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">示例2：</span></span><br><span class="line"><span class="string">用户输入：帮我写一条修复登录问题的提交信息</span></span><br><span class="line"><span class="string">本轮任务类型：编写 git 提交信息</span></span><br><span class="line"><span class="string">相关技能：</span></span><br><span class="line"><span class="string">### 编写git提交信息的规则</span></span><br><span class="line"><span class="string">说明：编写 git 提交信息时使用</span></span><br><span class="line"><span class="string">规则：</span></span><br><span class="line"><span class="string">1、fix 类提交的标题里写明 issue 编号。</span></span><br><span class="line"><span class="string">2、所有提交的标题以动词开头。</span></span><br><span class="line"><span class="string">输出：</span></span><br><span class="line"><span class="string">1、fix 类提交的标题里写明 issue 编号。</span></span><br><span class="line"><span class="string">2、所有提交的标题以动词开头。</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">示例3：</span></span><br><span class="line"><span class="string">用户输入：解释一下 rebase 和 merge 的区别</span></span><br><span class="line"><span class="string">本轮任务类型：解答 git 知识问题</span></span><br><span class="line"><span class="string">相关技能：</span></span><br><span class="line"><span class="string">### 编写git提交信息的规则</span></span><br><span class="line"><span class="string">说明：编写 git 提交信息时使用</span></span><br><span class="line"><span class="string">规则：</span></span><br><span class="line"><span class="string">1、标题不超过 50 字。</span></span><br><span class="line"><span class="string">输出：</span></span><br><span class="line"><span class="string">无</span></span><br><span class="line"><span class="string">&quot;&quot;&quot;</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, model_name=<span class="string">&quot;qwen3:8b&quot;</span>, host=<span class="string">&quot;http://localhost:11434&quot;</span></span>):</span><br><span class="line">        <span class="variable language_">self</span>.model_name = model_name</span><br><span class="line">        <span class="variable language_">self</span>.client = AsyncClient(host=host)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">chat_text</span>(<span class="params">self, system_prompt, messages</span>):</span><br><span class="line">        <span class="comment"># 两个用途共用的调用：在 messages 最前面补上指定的系统提示词，返回纯文本</span></span><br><span class="line">        full_messages = [&#123;<span class="string">&quot;role&quot;</span>: <span class="string">&quot;system&quot;</span>, <span class="string">&quot;content&quot;</span>: system_prompt&#125;] + messages</span><br><span class="line"></span><br><span class="line">        response = <span class="keyword">await</span> <span class="variable language_">self</span>.client.chat(</span><br><span class="line">            model=<span class="variable language_">self</span>.model_name,</span><br><span class="line">            messages=full_messages,</span><br><span class="line">            stream=<span class="literal">False</span>,</span><br><span class="line">            <span class="comment"># 关闭 Qwen3 的思考过程：这个步骤每轮都会执行，需要快，</span></span><br><span class="line">            <span class="comment"># 同时避免思考文本干扰后面的解析</span></span><br><span class="line">            <span class="comment"># 如果你的 ollama 库版本不支持 think 参数，删掉这一行</span></span><br><span class="line">            think=<span class="literal">False</span>,</span><br><span class="line">            <span class="comment"># 温度设为 0，让结果尽量稳定</span></span><br><span class="line">            options=&#123;<span class="string">&quot;temperature&quot;</span>: <span class="number">0</span>&#125;,</span><br><span class="line">        )</span><br><span class="line">        <span class="keyword">return</span> response.message.content</span><br><span class="line"></span><br><span class="line">    <span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">generate</span>(<span class="params">self, messages, tools=<span class="literal">None</span></span>):</span><br><span class="line">        <span class="comment"># 用途 1：识别任务类型，返回 JSON 数组文本，由调用方解析</span></span><br><span class="line">        <span class="keyword">return</span> <span class="keyword">await</span> <span class="variable language_">self</span>.chat_text(<span class="variable language_">self</span>.SYSTEM_PROMPT, messages)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">organize</span>(<span class="params">self, messages</span>):</span><br><span class="line">        <span class="comment"># 用途 2：整理规则，返回编号规则文本，或者「无」</span></span><br><span class="line">        <span class="keyword">return</span> <span class="keyword">await</span> <span class="variable language_">self</span>.chat_text(<span class="variable language_">self</span>.ORGANIZE_PROMPT, messages)</span><br></pre></td></tr></table></figure>
+<p><code>TaskModel</code> 是 agent2 使用的模型，使用 Ollama 上的
+Qwen3，不保存对话状态，主要有两个用途：</p>
+<ol type="1">
+<li><code>generate</code>：识别用户输入中的任务类型，输出 JSON
+字符串数组。</li>
+<li><code>organize</code>：筛选并整理适用于当前请求的 skill
+规则，输出编号列表，没有适用规则时输出 <code>[]</code>。</li>
+</ol>
+<p>两个方法共用 <code>chat_text</code>，关闭 Qwen3 的思考过程，并将
+<code>temperature</code> 设置为
+<code>0</code>，以提高输出稳定性、减少执行耗时。</p>
+<p>与 <code>SkillModel</code> 不同，<code>TaskModel</code> 没有设置
+<code>format="json"</code>，因为规则整理需要输出普通文本，而不是
+JSON。</p>
+<p>两个 Prompt 的设计重点：</p>
+<ol type="1">
+<li><code>SYSTEM_PROMPT</code>：将用户输入抽象为简短的任务类型，采用「动词
++ 对象」的形式；没有实际任务时返回
+<code>[]</code>，多个任务则分别提取。</li>
+<li><code>ORGANIZE_PROMPT</code>：只保留适用规则，合并重复内容，保留具体要求，不改变原意；规则冲突时优先保留更具体的规则。</li>
+</ol>
+<p> </p>
+<p> </p>
+<h2 id="测试效果"><strong>3. 测试效果</strong></h2>
+<p>这里使用翻译任务进行了一组对话测试，测试内容由我自行设计。截图中绿色部分是用户输入，红色部分是
+logger 输出的 INFO 日志。由于日志默认输出到
+stderr，终端会将其显示为红色，这不代表程序出错。</p>
+<p>首先测试正常的翻译请求，此时还没有创建任何 skill。</p>
+<figure>
+<img src="/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152217153.png" alt="正常翻译例子">
+<figcaption aria-hidden="true">正常翻译例子</figcaption>
+</figure>
+<p>接着向 Agent 提出翻译要求，测试 skill 的自动沉淀。第一次提出时，后置
+Hook 没有触发 skill 新增。</p>
+<figure>
+<img src="/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152242893.png" alt="第一次没反应">
+<figcaption aria-hidden="true">第一次没反应</figcaption>
+</figure>
+<p>第二次提出相同要求时，agent3 正常完成判断，并成功新增了对应的
+skill。</p>
+<figure>
+<img src="/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152336520.png" alt="第二次尝试">
+<figcaption aria-hidden="true">第二次尝试</figcaption>
+</figure>
+<p>随后提出同一类任务的新要求，测试 modify 功能。可以看到，刚才新增的
+skill 被成功修改，新规则以独立条目的形式添加进去。</p>
+<figure>
+<img src="/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152519565.png" alt="测试modify">
+<figcaption aria-hidden="true">测试modify</figcaption>
+</figure>
+<p>接下来换一个翻译相关的例子，测试 skill
+的归类能力。可以看到，新要求被归入已有的翻译 skill，没有重复创建新的
+skill。</p>
+<figure>
+<img src="/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152628818.png" alt="另一个例子">
+<figcaption aria-hidden="true">另一个例子</figcaption>
+</figure>
+<p>最后创建一个新的 session，重新测试最开始的翻译请求，验证 skill 能否跨
+session 生效。</p>
+<figure>
+<img src="/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152743009.png" alt="新session">
+<figcaption aria-hidden="true">新session</figcaption>
+</figure>
+<p>从日志可以看到，skill
+的检索和注入都正常完成，相关规则已经追加到本轮的 System Prompt
+中，但模型仍然没有按照要求翻译。</p>
+<p>为了排除代码实现的问题，我将相同的要求直接输入
+Ollama，让模型单独执行，结果如下。</p>
+<figure>
+<img src="/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/image-20261118152918363.png" alt="ollama运行模型">
+<figcaption aria-hidden="true">ollama运行模型</figcaption>
+</figure>
+<p>可以看到，即使直接向模型提供完整的要求，它仍然没有按照要求翻译。因此，问题并不在
+Skill 机制，而在于本地小模型的指令遵循能力。</p>
+<p>小结：本次测试中，Skill
+的自动新增、修改、归类、检索和注入流程均正常工作，但最终效果仍然受到模型自身指令遵循能力的限制。</p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/ai%E7%B3%BB%E5%88%97/" rel="tag"># ai系列</a>
+              <a href="/tags/ai%E5%BC%80%E5%8F%91%E7%AF%87/" rel="tag"># ai开发篇</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/11/12/ai%E5%BC%80%E5%8F%91%E7%AF%87-2-%E6%A3%80%E7%B4%A2%E5%B7%A5%E5%85%B7/" rel="prev" title="ai开发篇 2.检索工具（RAG、网络搜索、grep）">
+                  <i class="fa fa-angle-left"></i> ai开发篇 2.检索工具（RAG、网络搜索、grep）
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">John Doe</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
+<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/sidebar.js"></script><script src="/js/next-boot.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.4.1/search.js" integrity="sha256-1kfA5uHPf65M5cphT2dvymhkuyHPQp5A53EGZOnOLmc=" crossorigin="anonymous"></script>
+<script src="/js/third-party/search/local-search.js"></script>
+
+
+
+
+
+
+
+  
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        访客数：<span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        阅读量：<span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+
+
+
+  
+
+  <script class="next-config" data-name="enableMath" type="application/json">true</script><script class="next-config" data-name="mathjax" type="application/json">{"enable":true,"tags":"ams","js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js","integrity":"sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI="}}</script>
+<script src="/js/third-party/math/mathjax.js"></script>
+
+
+
+</body>
+</html>
