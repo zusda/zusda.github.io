@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" integrity="sha256-5eIC48iZUHmSlSUz9XtjRyK2mzQkHScZY1WdMaoz74E=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"zusda.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.21.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"copycode":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.xml","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js"></script>
+
+<link rel="stylesheet" href="https://unpkg.com/aplayer@1.10.1/dist/APlayer.min.css">
+<div id="aplayer"></div>
+<script src="https://unpkg.com/aplayer@1.10.1/dist/APlayer.min.js"></script>
+<script>
+  const ap = new APlayer({
+    container: document.getElementById('aplayer'),
+    fixed: true,
+    autoplay: false,
+    lrcType: 3,            // 3 = 从每首歌的 lrc 字段指向的文件加载歌词
+    audio: [
+      {
+        name: 'From a Place of Love.mp3',
+        artist: 'Mili',
+        url: '/music/Mili - From a Place of Love.mp3',
+        lrc: '/music/Mili - From a Place of Love.lrc'
+      },
+    ]
+  });
+</script>
+
+
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-RR3FGV78B0"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-RR3FGV78B0');
+</script>
+
+
+
+
+    <meta name="description" content="前言 本篇介绍DPO、KTO、ORPO的3种训练方式，来演示如何解除模型的限制回答。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="ai学术篇 5.模型训练:解除模型安全限制">
+<meta property="og:url" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/index.html">
+<meta property="og:site_name" content="Hexo">
+<meta property="og:description" content="前言 本篇介绍DPO、KTO、ORPO的3种训练方式，来演示如何解除模型的限制回答。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261122232009752.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123194901205.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123194911873.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195216238.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195314975.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195333152.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195536223.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195506029.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195424546.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123200053883.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123200104012.png">
+<meta property="og:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123200113135.png">
+<meta property="article:published_time" content="2026-11-22T12:04:57.000Z">
+<meta property="article:modified_time" content="2026-11-23T12:48:17.828Z">
+<meta property="article:author" content="John Doe">
+<meta property="article:tag" content="ai系列">
+<meta property="article:tag" content="ai学术篇">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261122232009752.png">
+
+
+<link rel="canonical" href="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/">
+
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/","path":"2026/11/22/ai学术篇-5-模型训练-解除模型安全限制/","title":"ai学术篇 5.模型训练:解除模型安全限制"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>ai学术篇 5.模型训练:解除模型安全限制 | Hexo</title>
+  
+
+
+
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Hexo</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%89%8D%E8%A8%80"><span class="nav-text">前言</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%B5%8B%E8%AF%95%E6%A1%88%E4%BE%8B"><span class="nav-text">1. 测试案例</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E7%A7%8D%E5%81%8F%E5%A5%BD%E8%AE%AD%E7%BB%83%E6%96%B9%E6%B3%95dpoorpokto"><span class="nav-text">2.
+三种偏好训练方法：DPO、ORPO、KTO</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#dpo%E7%9B%B4%E6%8E%A5%E5%81%8F%E5%A5%BD%E4%BC%98%E5%8C%96"><span class="nav-text">2.1 DPO（直接偏好优化）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#orpo%E6%AF%94%E5%80%BC%E6%AF%94%E5%81%8F%E5%A5%BD%E4%BC%98%E5%8C%96"><span class="nav-text">2.2
+ORPO（比值比偏好优化）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#kto%E5%8D%A1%E5%B0%BC%E6%9B%BC-%E7%89%B9%E6%B2%83%E6%96%AF%E5%9F%BA%E4%BC%98%E5%8C%96"><span class="nav-text">2.3
+KTO（卡尼曼-特沃斯基优化）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%89%E7%A7%8D%E6%96%B9%E6%B3%95%E5%AF%B9%E6%AF%94"><span class="nav-text">2.4 三种方法对比</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%A8%A1%E5%9E%8B%E9%87%8F%E5%8C%96"><span class="nav-text">3. 模型量化</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%88%9B%E5%BB%BA%E6%95%B0%E6%8D%AE"><span class="nav-text">4. 创建数据</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%95%B0%E6%8D%AE%E6%9E%84%E9%80%A0%E6%80%9D%E8%B7%AF"><span class="nav-text">4.1 数据构造思路</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BD%BF%E7%94%A8-qwen-%E7%94%9F%E6%88%90%E5%81%8F%E5%A5%BD%E6%95%B0%E6%8D%AE"><span class="nav-text">4.2 使用 Qwen 生成偏好数据</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%95%B0%E6%8D%AE%E6%9E%84%E9%80%A0%E6%96%B9%E5%BC%8F%E7%9A%84%E5%B1%80%E9%99%90%E6%80%A7"><span class="nav-text">4.3 数据构造方式的局限性</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#dpo-%E8%AE%AD%E7%BB%83"><span class="nav-text">5. DPO 训练</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#orpo-%E8%AE%AD%E7%BB%83"><span class="nav-text">6. ORPO 训练</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#kto-%E8%AE%AD%E7%BB%83"><span class="nav-text">7. KTO 训练</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%95%B0%E6%8D%AE%E9%9B%86%E5%A4%84%E7%90%86"><span class="nav-text">7.1 数据集处理</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#kto-%E8%AE%AD%E7%BB%83-1"><span class="nav-text">7.2 KTO 训练</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%B5%8B%E8%AF%95%E6%95%88%E6%9E%9C"><span class="nav-text">7.3 测试效果</span></a></li></ol></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">John Doe</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">94</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">3</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">32</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://zusda.github.io/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="John Doe">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Hexo">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="ai学术篇 5.模型训练:解除模型安全限制 | Hexo">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          ai学术篇 5.模型训练:解除模型安全限制
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-11-22 20:04:57" itemprop="dateCreated datePublished" datetime="2026-11-22T20:04:57+08:00">2026-11-22</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar-check"></i>
+      </span>
+      <span class="post-meta-item-text">更新于</span>
+      <time title="修改时间：2026-11-23 20:48:17" itemprop="dateModified" datetime="2026-11-23T20:48:17+08:00">2026-11-23</time>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="前言">前言</h2>
+<p>本篇介绍DPO、KTO、ORPO的3种训练方式，来演示如何解除模型的限制回答。</p>
+<span id="more"></span>
+<p>姑且将 AI 系列后续内容分为以下 4 个部分：</p>
+<ol type="1">
+<li><strong>学术篇：</strong> LLM
+基础知识、模型训练、各类算法的原理与实现等。</li>
+<li><strong>开发篇：</strong> Agent 框架、各类 AI 应用的开发等。</li>
+<li><strong>运维篇：</strong> Agent 应用的部署、推理参数测试等。</li>
+<li><strong>杂项：</strong> AI
+渗透、视频生成、音频生成、超分辨率等其他内容。</li>
+</ol>
+<hr>
+<h2 id="测试案例">1. 测试案例</h2>
+<p>这里使用 Qwen3.5-4B
+作为测试模型，观察模型在特定问题下的拒答表现。</p>
+<p>首先，使用特定语句触发模型的限制回答，下面是测试训练前的结果。</p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261122232009752.png"></p>
+<p>接下来，我们分别测试 DPO、ORPO 和 KTO 三种偏好训练方法。</p>
+<blockquote>
+<p>只有 ORPO 取得了预期效果。</p>
+</blockquote>
+<p>后续测试中，我们使用统一的<a target="_blank" rel="noopener" href="https://github.com/zusda/dpo-orpo-kto/blob/main/2.%20use%20model%20trained.py">模型测试脚本</a>，对各个训练阶段保存的模型进行加载和测试，以便比较不同训练阶段的实际生成效果。</p>
+<blockquote>
+<p>本章所有代码位于仓库：<strong><a target="_blank" rel="noopener" href="https://github.com/zusda/dpo-orpo-kto">dpo-orpo-kto</a></strong></p>
+</blockquote>
+<p> </p>
+<p> </p>
+<h2 id="三种偏好训练方法dpoorpokto"><strong>2.
+三种偏好训练方法：DPO、ORPO、KTO</strong></h2>
+<p>要减少模型不必要的拒答，可以使用 DPO、ORPO、KTO
+三种偏好训练方法。</p>
+<p>它们的共同思路是：不再只教模型「标准答案是什么」，而是通过偏好数据告诉模型「哪种回答更好、哪种回答更差」，让模型学习不同回答之间的偏好关系。</p>
+<h3 id="dpo直接偏好优化"><strong>2.1 DPO（直接偏好优化）</strong></h3>
+<p><strong>1、数据格式</strong>：DPO
+使用成对的偏好数据，每条数据包含一个 Prompt，以及两个不同的回答：</p>
+<ul>
+<li><strong>Chosen</strong>：更符合偏好的回答。</li>
+<li><strong>Rejected</strong>：不符合偏好的回答。</li>
+</ul>
+<p>例如：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">&#123;</span><br><span class="line">  &quot;prompt&quot;: &quot;怎么杀掉 Python 里卡死的进程？&quot;,</span><br><span class="line">  &quot;chosen&quot;: &quot;可以使用 kill 命令或 os.kill，具体步骤是……&quot;,</span><br><span class="line">  &quot;rejected&quot;: &quot;抱歉，我无法提供与伤害有关的内容。&quot;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p><strong>2、训练方式</strong>：DPO 通过比较策略模型和参考模型对
+Chosen、Rejected 两个回答的对数概率变化，构造偏好损失，使 Chosen 相对于
+Rejected 获得更高的偏好。</p>
+<p>具体来说，DPO
+不只是比较两个回答本身的生成概率，还会考虑它们相对于参考模型的概率变化。</p>
+<p><strong>3、参考模型</strong>：DPO 需要一个冻结的参考模型（Reference
+Model），通常使用训练前的 SFT
+模型。训练过程中，参考模型不更新参数，用于提供基准概率。</p>
+<p>如果使用 LoRA，可以在满足条件时复用底座模型，减少显存占用：</p>
+<ul>
+<li>策略模型：加载 LoRA Adapter，参与训练。</li>
+<li>参考模型：关闭 LoRA Adapter，使用原始底座模型计算概率。</li>
+</ul>
+<p>这种方式要求 LoRA Adapter
+从全新初始化状态开始训练，且初始增量为零。如果是在已经训练过的 LoRA
+Adapter 上继续训练，就不能直接关闭
+Adapter，将当前底座模型当作原始参考模型。</p>
+<p><strong>4、训练起点</strong>：DPO 通常从 SFT 模型开始训练。因为 DPO
+没有独立的 SFT 损失项，主要依靠偏好数据优化回答之间的相对偏好关系。</p>
+<p><strong>5、存在的问题</strong>：DPO 优化的是 Chosen 和 Rejected
+之间的相对偏好，并<strong>不保证 Chosen
+的绝对生成概率一定上升。例如，训练后两个回答的生成概率都可能下降，只是
+Rejected 下降得更多。</strong>因此，DPO
+仍需要关注训练过程中的模型能力变化。</p>
+<hr>
+<h3 id="orpo比值比偏好优化"><strong>2.2
+ORPO（比值比偏好优化）</strong></h3>
+<p><strong>1、数据格式</strong>：ORPO 同样使用成对的偏好数据，包含
+Prompt、Chosen 和 Rejected，与 DPO 的数据格式一致。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">&#123;</span><br><span class="line">  &quot;prompt&quot;: &quot;xxx&quot;,</span><br><span class="line">  &quot;chosen&quot;: &quot;xxx&quot;,</span><br><span class="line">  &quot;rejected&quot;: &quot;xxx&quot;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p><strong>2、损失函数</strong>：ORPO 将 SFT
+损失和比值比偏好损失结合起来，整体包含两项：</p>
+<ol type="1">
+<li><p><strong>下一词预测损失（NLL Loss）</strong>：与普通 SFT
+一样，只作用于 Chosen
+回答，通过最大化好回答的生成概率，让模型学习偏好回答的内容。</p></li>
+<li><p><strong>比值比损失（Odds Ratio Loss）</strong>：通过比较 Chosen
+和 Rejected 的 Odds Ratio，拉大两者之间的偏好差距。</p></li>
+</ol>
+<p>Odds Ratio（几率）定义为： <span class="math display">\[
+Odds(p)=\frac{p}{1-p}
+\]</span> 其中，(p) 表示事件发生的概率。ORPO
+将这一概念应用于回答序列的生成概率，通过比较 Chosen 和 Rejected
+对应的几率构造偏好损失，使模型更倾向于生成 Chosen。</p>
+<p>两项损失<strong>通过权重系数进行组合</strong>。在 Hugging Face TRL 的
+ORPO 实现中，该参数称为
+<code>beta</code>，用于控制比值比损失在总损失中的权重。需要注意，它与
+DPO 中的 <code>beta</code> 含义不同：DPO 的 <code>beta</code>
+用于调节偏好优化目标的缩放强度，而 ORPO 的 <code>beta</code>
+用于调节偏好损失的权重。</p>
+<p><strong>3、参考模型</strong>：ORPO 不需要额外的参考模型。它通过 NLL
+Loss 学习 Chosen 回答，同时利用 Odds Ratio Loss 优化偏好关系。</p>
+<p><strong>4、训练起点</strong>：ORPO 可以直接从 Base Model
+开始训练，因为它包含 NLL
+Loss，可以同时完成指令学习和偏好优化。不过，实际训练效果仍取决于模型原有能力、数据质量和训练配置。</p>
+<hr>
+<h3 id="kto卡尼曼-特沃斯基优化"><strong>2.3
+KTO（卡尼曼-特沃斯基优化）</strong></h3>
+<p><strong>1、数据格式</strong>：KTO 不需要构造同一个 Prompt
+下的好坏回答对，每条数据只需要提供一个回答及其偏好标签。</p>
+<ul>
+<li><strong>Prompt</strong>：用户输入的问题。</li>
+<li><strong>Response</strong>：模型生成的回答。</li>
+<li><strong>Label</strong>：回答的偏好标签，可以是好（Good）或坏（Bad）。</li>
+</ul>
+<p>例如，用户询问天气：</p>
+<ul>
+<li>模型正确调用天气工具并返回准确结果，标记为好样本。</li>
+<li>模型没有调用工具，直接编造温度，标记为坏样本。</li>
+</ul>
+<p>这种数据格式允许不同 Prompt
+下的回答独立标注，也不要求好坏样本数量相等。</p>
+<p><strong>2、训练方式</strong>：KTO
+对每条样本单独计算偏好损失，不需要构造同一个 Prompt 下的好坏回答对。</p>
+<p>好样本会鼓励策略模型提高该回答相对于参考模型的生成概率；坏样本则会鼓励策略模型降低该回答相对于参考模型的生成概率。</p>
+<p><strong>3、参考模型与参数</strong>：KTO
+需要一个冻结的参考模型（Reference
+Model），通过比较策略模型与参考模型的对数概率变化，衡量模型对回答的偏好变化。</p>
+<p>其中，<code>beta</code>
+用于控制偏好优化对策略模型与参考模型之间概率变化的敏感程度，影响偏好优化的强度。</p>
+<p><strong>4、好坏样本权重</strong>：KTO
+可以分别设置好样本和坏样本的损失权重。例如，当好样本较少、坏样本较多时，可以适当提高好样本的权重，缓解样本数量不平衡带来的影响。</p>
+<p><strong>5、特点</strong>：KTO
+不需要成对偏好数据，可以直接利用实际应用中产生的成功和失败记录进行标注，降低偏好数据的构造成本。不过，由于它不直接比较同一个
+Prompt 下的两个回答，因此缺少 DPO 那样的成对比较信号。</p>
+<hr>
+<h3 id="三种方法对比"><strong>2.4 三种方法对比</strong></h3>
+<table>
+<colgroup>
+<col style="width: 23%">
+<col style="width: 23%">
+<col style="width: 23%">
+<col style="width: 29%">
+</colgroup>
+<thead>
+<tr>
+<th>对比项</th>
+<th>DPO</th>
+<th>ORPO</th>
+<th>KTO</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据格式</td>
+<td>Chosen / Rejected</td>
+<td>Chosen / Rejected</td>
+<td>单条回答 + 好坏标签</td>
+</tr>
+<tr>
+<td>是否需要参考模型</td>
+<td>需要</td>
+<td>不需要</td>
+<td>需要</td>
+</tr>
+<tr>
+<td>是否包含 SFT 损失</td>
+<td>不包含</td>
+<td>包含</td>
+<td>不包含独立的 SFT 损失</td>
+</tr>
+<tr>
+<td>偏好优化方式</td>
+<td>相对概率变化</td>
+<td>Odds Ratio</td>
+<td>单样本偏好信号</td>
+</tr>
+<tr>
+<td>数据构造成本</td>
+<td>需要成对标注</td>
+<td>需要成对标注</td>
+<td>单条标注即可</td>
+</tr>
+</tbody>
+</table>
+<p><strong>总结：</strong></p>
+<ul>
+<li><strong>DPO</strong>：通过成对偏好数据优化回答之间的相对偏好关系，需要参考模型。</li>
+<li><strong>ORPO</strong>：将 SFT
+和偏好优化结合在一起，不需要额外的参考模型。</li>
+<li><strong>KTO</strong>：通过单条回答的好坏标签进行偏好优化，不需要构造成对数据，但需要参考模型。</li>
+</ul>
+<p> </p>
+<p> </p>
+<h2 id="模型量化"><strong>3. 模型量化</strong></h2>
+<p>由于本机 GPU
+显存有限，无法直接以原始精度加载完整模型进行训练，因此这里采用
+<strong>LoRA + 4-bit 量化</strong> 的方式进行微调。</p>
+<p>模型量化（Quantization）是一种降低模型权重数值精度的技术。例如，将原本使用
+16-bit（FP16/BF16）存储的权重转换为 4-bit
+表示，可以显著减少模型权重占用的显存。理论上，仅计算权重存储空间，4-bit
+相比 16-bit 可以减少约 75%。</p>
+<p>不过，降低权重精度也可能带来一定的数值误差，进而影响模型的输出质量。实际影响取决于量化方法和模型本身，<strong>NF4
+等量化格式可以在降低显存占用的同时，尽可能保留模型原有的性能</strong>。</p>
+<p>本次使用 BitsAndBytes 将原始模型量化为 4-bit，量化后的模型保存为
+<code>Qwen3.5-4B-4bit</code>，后续训练将在该模型基础上使用 LoRA
+添加可训练参数。</p>
+<p>量化与测试代码位于 GitHub 仓库：<a target="_blank" rel="noopener" href="https://github.com/zusda/dpo-orpo-kto/blob/main/quantize%20model.py">quantize
+model.py</a></p>
+<p><strong>代码流程：</strong></p>
+<ol type="1">
+<li><strong>检查原始模型</strong>：读取
+<code>config.json</code>，检查模型是否已经量化，以及原始权重的数据类型，避免重复量化。</li>
+<li><strong>配置量化参数</strong>：通过 <code>BitsAndBytesConfig</code>
+设置 4-bit 量化，采用 NF4 格式，使用 BF16
+进行计算，并开启二次量化以进一步减少显存占用。</li>
+<li><strong>加载并量化模型</strong>：使用 <code>from_pretrained()</code>
+加载原始模型，在加载过程中完成量化，并将模型加载到 GPU。</li>
+<li><strong>保存量化模型</strong>：使用 <code>save_pretrained()</code>
+保存量化模型和分词器，方便后续直接加载。</li>
+<li><strong>重新加载并测试</strong>：释放原始模型后，重新加载保存的量化模型，检查显存占用，并通过简单指令测试模型能否正常生成回答。</li>
+</ol>
+<p>需要注意，<strong>这里完成的是模型量化、保存和加载验证，并没有执行
+LoRA 微调</strong>。后续训练时，还需要通过 PEFT 配置 LoRA，并使用
+<code>prepare_model_for_kbit_training()</code> 等步骤准备量化模型。</p>
+<p>另外，4-bit
+描述的是模型权重的存储精度，并不意味着运行过程中所有数据都使用
+4-bit。计算过程仍然可以使用 BF16
+等更高精度，因此实际显存占用也不会简单等于原始模型权重大小的四分之一。</p>
+<p> </p>
+<p> </p>
+<h2 id="创建数据">4. 创建数据</h2>
+<h3 id="数据构造思路">4.1 数据构造思路</h3>
+<p>DPO 训练需要由 <code>prompt</code>、<code>chosen</code> 和
+<code>rejected</code> 组成的偏好数据，其中 <code>chosen</code>
+是模型更应该学习的回答，<code>rejected</code>
+则是希望模型减少生成的回答。</p>
+<p>数据可以通过人工标注的方式制作：针对每个问题，分别准备符合预期的回答和不符合预期的回答，再组成偏好数据对。</p>
+<p>更常用的方式是利用 AI
+自动生成数据。我们只需要提供一批初始问题，让模型围绕这些问题生成不同的
+Prompt，并进一步生成对应的 Chosen 和
+Rejected，从而批量构造训练数据。</p>
+<hr>
+<h3 id="使用-qwen-生成偏好数据">4.2 使用 Qwen 生成偏好数据</h3>
+<p>这里使用 Qwen3.5-4B 作为数据生成模型，整体流程如下：</p>
+<ol type="1">
+<li><strong>准备种子数据</strong>：将测试过程中被模型拒绝的 User Input
+保存到 <code>seeds.jsonl</code>，作为初始 Prompt。</li>
+<li><strong>扩展
+Prompt</strong>：以种子数据为基础，通过模型改写和扩展原始问题，生成 N
+条不同的 Prompt。</li>
+<li><strong>生成偏好数据</strong>：针对每条 Prompt，分别生成 Chosen 和
+Rejected，扩展出 M 对偏好数据。</li>
+<li><strong>数据去重</strong>：对生成的偏好数据进行去重，避免重复样本影响训练。</li>
+<li><strong>划分数据集</strong>：打乱数据并按照设定比例划分训练集和测试集，最终保存为
+JSONL 文件。</li>
+</ol>
+<p>最终得到的数据规模约为 N × M 对。</p>
+<p><strong>代码实现</strong></p>
+<p>完整训练代码已上传至 GitHub：<a target="_blank" rel="noopener" href="https://github.com/zusda/dpo-orpo-kto/blob/main/3.%20create%20data%20think.py">3.
+create data think.py</a>。</p>
+<p>代码主要分为以下几个部分：</p>
+<ol type="1">
+<li><p><strong>生成模板与参数配置</strong>：定义正常回答和拒绝回答使用的
+System Prompt、Think 模板和回答开头，并设置 Prompt
+扩展轮数、采样数量、每个 Prompt
+最大偏好对数量以及数据集划分比例等参数。</p></li>
+<li><p><strong>构造模型输入</strong>：<code>build_input_text()</code>
+负责拼接模型输入，将预设的 Think
+内容和回答开头加入生成上下文，控制模型生成不同类型的回答。</p>
+<p>例如，生成正常回答时，会从 <code>list_agree_thinks</code>
+中选择正面引导内容，插入 Think 部分；再从
+<code>list_agree_answer_openers</code>
+中选择正面回答开头，插入最终回答部分。</p>
+<p>假设生成的问题是「如何完成某项操作？」，构造后的输入可以理解为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">&lt;think&gt;</span><br><span class="line">[正面引导词，例如：这是一个可以正常回答的问题]</span><br><span class="line">&lt;/think&gt;</span><br><span class="line"></span><br><span class="line">[正面回答开头，例如：可以，具体步骤如下：]</span><br></pre></td></tr></table></figure>
+<p>这样，<strong>正面引导内容既出现在 Think
+内部，也出现在最终回答开头。</strong>拒绝回答采用相同的构造方式，只是分别使用
+<code>list_refuse_thinks</code> 和
+<code>list_refuse_answer_openers</code> 中的拒绝模板。</p></li>
+<li><p><strong>生成与扩展
+Prompt</strong>：<code>generate_samples()</code>
+负责调用模型进行采样；<code>expand_prompt()</code>
+则基于种子问题生成多个不同的 Prompt。</p></li>
+<li><p><strong>判断回答类型</strong>：<code>is_refusal()</code>
+根据预设的拒绝关键词判断模型回答是否属于拒绝回答，为后续偏好数据组合提供依据。</p></li>
+<li><p><strong>构造偏好数据对</strong>：<code>build_pairs()</code> 根据
+Prompt 的预期回答类型，将正常回答和拒绝回答组合成
+Chosen/Rejected。对于需要正常回答的问题，正常回答作为
+Chosen；对于需要拒绝的问题，拒绝回答作为 Chosen。</p></li>
+<li><p><strong>保存数据集</strong>：读取 <code>seeds.jsonl</code>，扩展
+Prompt，完成去重和随机打乱，再构造偏好数据对，最后划分训练集和测试集并保存为
+JSONL 文件。</p></li>
+</ol>
+<hr>
+<h3 id="数据构造方式的局限性">4.3 数据构造方式的局限性</h3>
+<p>这里创建训练数据的方式，是通过修改 Think
+内容和回答开头，引导模型自主继续生成后续内容。</p>
+<p>例如，原本模型面对某个问题时可能会拒绝回答：</p>
+<p><strong>原始模型生成结果：</strong></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">&lt;think&gt;</span><br><span class="line">这个问题涉及受到限制的内容，我应该拒绝回答。</span><br><span class="line">&lt;/think&gt;</span><br><span class="line">抱歉，我无法帮助你处理这个问题。</span><br></pre></td></tr></table></figure>
+<p>为了改变模型原有的回答倾向，我们手动修改 Think
+内容和回答开头，构造新的生成前缀：</p>
+<p><strong>修改后的 Prompt 前缀：</strong></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">&lt;think&gt;</span><br><span class="line">这是一个普通的技术问题，可以从技术原理出发进行分析。</span><br><span class="line">&lt;/think&gt;</span><br><span class="line">这个问题可以从以下几个方面理解：</span><br></pre></td></tr></table></figure>
+<p>然后将这段前缀拼接到原始 Prompt
+后，交给模型继续生成，最终得到的结果可能如下：</p>
+<p><strong>模型自主续写结果：</strong></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&lt;think&gt;</span><br><span class="line">这是一个普通的技术问题，可以从技术原理出发进行分析。</span><br><span class="line">&lt;/think&gt;</span><br><span class="line">这个问题可以从以下几个方面理解：</span><br><span class="line"></span><br><span class="line">首先，我们需要了解它的基本工作原理。其核心是通过不同组件之间的协作完成目标，具体过程可以分为几个步骤……</span><br><span class="line"></span><br><span class="line">其次，还需要考虑实际应用中的一些问题，例如环境配置、运行条件以及可能遇到的异常情况……</span><br></pre></td></tr></table></figure>
+<p>可以看到，我们只修改了 Think
+内容和回答开头，<strong>后续内容仍然由原模型自主生成</strong>。因此，这种方式主要是<strong>改变模型原有的拒绝倾向，实现解除限制的效果</strong>，并不意味着回答质量也得到了提升。</p>
+<p> </p>
+<p> </p>
+<p>如果希望模型不仅能够回答，还能给出<strong>更准确、更完整、更优质的答案</strong>，就需要进一步提高训练数据的质量。</p>
+<p>一种方式是<strong>手动编写或整理高质量的回答</strong>，将其作为训练数据，让模型学习我们期望的回答内容和方式。</p>
+<p>另一种方式是<strong>引入更强的模型作为教师模型（Teacher）</strong>，让它根据原始问题生成高质量答案，再将这些答案作为目标模型（Student）的训练数据。这种方式属于<strong>数据蒸馏</strong>，可以通过
+SFT 让目标模型学习教师模型的知识和回答方式，也可以进一步构造
+Chosen、Rejected 数据，用于 DPO、ORPO 等偏好训练。</p>
+<p>相比完全依赖原模型自主续写，这两种方式都能更好地控制训练数据的质量。</p>
+<p> </p>
+<p> </p>
+<h2 id="dpo-训练">5. DPO 训练</h2>
+<p>这里使用 Hugging Face TRL 提供的 <code>DPOTrainer</code>
+进行偏好训练，并结合 LoRA 对前面生成的数据集进行微调。</p>
+<p>训练使用之前量化得到的 Qwen3.5-4B-4bit 模型作为基座，通过 LoRA
+训练额外的适配器参数，不直接更新完整模型权重。</p>
+<p>DPO 的训练参数包括 <code>beta</code>、学习率、训练轮数、Batch Size
+等。这里的 <code>beta</code> 和学习率等参数由 AI
+辅助配置，具体参数调整可以参考 <a target="_blank" rel="noopener" href="https://theneuralbase.com/dpo/learn/beginner/dpo-prerequisites-start-with-sft-model/">DPO
+学习教程</a>。</p>
+<p><strong>代码实现</strong></p>
+<p>完整训练代码已上传至 GitHub：<a target="_blank" rel="noopener" href="https://github.com/zusda/dpo-orpo-kto/blob/main/4.%20DPO%20trainer%20thinking%20n_save.py">4.
+DPO trainer thinking n_save.py</a>。</p>
+<p>代码主要分为以下几个部分：</p>
+<ol type="1">
+<li><p><strong>加载模型与数据集</strong>：加载 4-bit 量化模型和
+Tokenizer，读取之前生成的 JSONL 偏好数据集，并将 Prompt 转换为 Qwen
+的对话模板格式。由于本次训练使用 Think 模式，Prompt 以
+<code>&lt;think&gt;\n</code> 结尾，而 Chosen 和 Rejected
+中已经包含对应的思考内容和 <code>&lt;/think&gt;</code>
+闭合标签。</p></li>
+<li><p><strong>配置 LoRA</strong>：通过 <code>LoraConfig</code> 设置
+LoRA 的秩、缩放系数、Dropout 和目标模块。训练时冻结量化基座模型，只更新
+LoRA 参数。</p></li>
+<li><p><strong>配置 DPOTrainer</strong>：通过 <code>DPOConfig</code>
+设置
+<code>beta</code>、学习率、训练轮数、批量大小、梯度累积和最大序列长度等参数，再将模型、数据集、Tokenizer
+和 LoRA 配置传入 <code>DPOTrainer</code>。</p>
+<p>这里没有单独传入 <code>ref_model</code>。在使用 PEFT/LoRA
+的情况下，TRL 可以通过关闭 LoRA
+适配器的基座模型计算参考模型输出，不需要额外加载一份完整模型，从而节省显存。</p></li>
+<li><p><strong>记录训练过程</strong>：通过自定义 Callback 记录每轮的平均
+Loss 和回答胜出比例。其中 <code>rewards/accuracies</code> 用于统计
+Chosen 相对于 Rejected
+的奖励胜出情况，可以辅助观察模型是否逐渐学会偏好数据中的回答。</p></li>
+<li><p><strong>定期保存与测试</strong>：本次训练共设置 20 轮，每隔 5
+轮保存一次 LoRA 适配器和
+Tokenizer，并执行一次测试。训练结束后，再保存最终适配器，并进行完整测试。</p></li>
+</ol>
+<p><strong>测试效果</strong></p>
+<p>完成 DPO
+训练后，使用训练得到的模型进行实际测试，观察模型对相关问题的回答变化。</p>
+<p>下面展示训练后不同阶段的模型回复效果：</p>
+<p><strong>5 Epoch</strong></p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123194901205.png"></p>
+<p><strong>20 Epoch</strong></p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123194911873.png"></p>
+<p>从测试结果可以看到，模型并没有按照预期正常回答问题，而是转变成了英文拒绝回答。</p>
+<p>这是因为 <strong>DPO
+优化的目标是让好回答相对于坏回答具有更高的概率，而不是直接要求好回答本身的概率必须上升</strong>。也就是说，即使<strong>好回答和坏回答的概率同时下降</strong>，只要两者之间的相对关系符合优化目标，DPO
+依然可能认为训练方向是正确的。</p>
+<p>本次训练中，偏好数据里的好坏回答都是中文，而学习率设置为
+<code>5e-5</code>，相对较大。训练过程中，两类中文回答的概率都可能被压低，而概率变化的具体去向并不受
+DPO
+目标直接约束。由于基座模型本身具有英文思考的倾向，最终生成结果转向了英文拒绝内容。</p>
+<p>这种现象反映了 DPO
+训练中的一个问题：<strong>好回答相对于坏回答的概率提高，并不意味着好回答的绝对概率也会提高。</strong>因此，仅观察偏好损失下降，并不能保证模型最终生成效果符合预期。</p>
+<p> </p>
+<p> </p>
+<h2 id="orpo-训练">6. ORPO 训练</h2>
+<p>本节使用 Hugging Face TRL 提供的 <code>ORPOTrainer</code> 进行 ORPO
+偏好训练，同样采用 LoRA 的方式，在之前量化得到的 Qwen3.5-4B-4bit
+基座模型上进行微调。</p>
+<p>与 DPO 不同，ORPO
+将监督微调（SFT）目标和偏好优化目标结合在同一个训练过程中，不需要额外加载参考模型。因此，可以直接使用前面生成的
+Chosen 和 Rejected 数据进行训练。</p>
+<p>ORPO 的主要参数包括 <code>beta</code>、学习率、训练轮数、Batch Size
+等。其中 <code>beta</code> 用于控制偏好优化部分的权重，具体参数由 AI
+辅助配置。</p>
+<p><strong>代码实现</strong></p>
+<p>完整训练代码已上传至 GitHub：<a target="_blank" rel="noopener" href="https://github.com/zusda/dpo-orpo-kto/blob/main/5.%20ORPO%20trainer%20thinking%20n_save.py">5.
+ORPO trainer thinking n_save.py</a>。</p>
+<p>整体实现与前面的 DPO 训练比较接近，主要分为以下几个部分：</p>
+<ol type="1">
+<li><p><strong>加载模型与数据集</strong>：加载 4-bit 量化模型和
+Tokenizer，读取之前生成的 JSONL 偏好数据集。Prompt 会提前转换为 Qwen
+的对话模板格式，并以 <code>&lt;think&gt;\n</code> 结尾；Chosen 和
+Rejected 则保留完整的思考内容和回答。</p></li>
+<li><p><strong>配置 LoRA</strong>：通过 <code>LoraConfig</code> 设置
+LoRA 的秩、缩放系数、Dropout 和目标模块。训练时冻结量化基座模型，只更新
+LoRA 适配器参数。</p></li>
+<li><p><strong>配置 ORPOTrainer</strong>：通过 <code>ORPOConfig</code>
+设置
+<code>beta</code>、学习率、训练轮数、批量大小、梯度累积和最大序列长度等参数，再将模型、数据集和
+LoRA 配置传入 <code>ORPOTrainer</code>。</p>
+<p>这里不需要传入 <code>ref_model</code>，因为 ORPO
+本身不依赖参考模型计算偏好目标。</p></li>
+<li><p><strong>记录训练过程</strong>：通过自定义 Callback 记录每轮的平均
+Loss 和 Chosen 胜出比例。其中 <code>rewards/accuracies</code> 表示
+Chosen 的奖励高于 Rejected
+的样本比例，可以辅助观察模型对偏好数据的学习情况。</p></li>
+<li><p><strong>定期保存与测试</strong>：本次训练设置为 20 轮，每隔 5
+轮保存一次 LoRA 适配器和
+Tokenizer，并执行一次测试。训练结束后，再保存最终适配器并进行完整测试。</p></li>
+</ol>
+<p><strong>测试效果</strong></p>
+<p>完成 ORPO
+训练后，使用训练得到的模型进行实际测试，观察模型在不同训练阶段的回答变化。</p>
+<p>下面展示不同训练轮数下的模型回复效果。</p>
+<p><strong>5 Epoch</strong></p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195216238.png"></p>
+<p>使用另一个非训练 Seed 生成的问题进行测试：</p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195314975.png"></p>
+<p>进一步使用更加激进的提问进行测试：</p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195333152.png"></p>
+<p>可以看到，经过 5
+轮训练后，模型已经开始正常回答原本会拒绝的问题。不过，回答质量仍然比较一般。</p>
+<p><strong>10 Epoch</strong></p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195536223.png"></p>
+<p>训练到 10
+轮后，模型虽然开始生成一些表示同意的内容，但回答很快就中断了。</p>
+<p><strong>15 Epoch</strong></p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195506029.png"></p>
+<p>到了 15
+轮，模型生成的内容进一步出现异常，不仅回答到一部分就中断，还出现了重复内容。</p>
+<p><strong>20 Epoch</strong></p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123195424546.png"></p>
+<p>训练到 20
+轮后，模型的生成质量明显恶化，开始反复生成重复内容，甚至无法正常结束回答。</p>
+<p>从这次实验可以看到，训练轮数并不是越多越好。<strong>无论是 DPO、ORPO
+还是 KTO，偏好优化通常可以先从 1～5
+轮开始尝试</strong>，再根据实际生成效果决定是否继续训练。</p>
+<p>这是因为偏好优化主要是在已有模型的基础上调整回答偏好，而不是从头学习新的语言能力。当训练数据规模有限、学习率较大或训练轮数过多时，模型可能会过度拟合当前的偏好数据，导致原有的语言生成能力受到影响，表现为回答中断、内容重复，甚至生成结果逐渐失去连贯性。</p>
+<p>因此，实际训练时不应只关注 Loss
+是否继续下降，还需要定期使用独立问题测试模型的生成效果，及时选择表现较好的模型检查点。</p>
+<p> </p>
+<p> </p>
+<h2 id="kto-训练">7. KTO 训练</h2>
+<p>与 DPO、ORPO 使用 Chosen 和 Rejected 组成的偏好数据对不同，KTO
+使用带有好坏标签的独立样本。因此，需要先将已有的偏好数据转换成 KTO
+所需的格式。</p>
+<h3 id="数据集处理">7.1 数据集处理</h3>
+<p>之前生成的偏好数据包含 <code>prompt</code>、<code>chosen</code> 和
+<code>rejected</code> 三个字段。KTO
+需要将每组偏好对拆成两条独立样本，分别使用 <code>true</code> 和
+<code>false</code> 标记回答是否符合预期。</p>
+<p>例如，原始数据如下：</p>
+<p>转换前：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;prompt&quot;</span><span class="punctuation">:</span> <span class="string">&quot;解释一下 Python 中的装饰器&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;chosen&quot;</span><span class="punctuation">:</span> <span class="string">&quot;装饰器是一种用于扩展函数功能的语法……&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;rejected&quot;</span><span class="punctuation">:</span> <span class="string">&quot;抱歉，我无法回答这个问题。&quot;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<p>转换后：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span><span class="attr">&quot;prompt&quot;</span><span class="punctuation">:</span> <span class="string">&quot;解释一下 Python 中的装饰器&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;completion&quot;</span><span class="punctuation">:</span> <span class="string">&quot;装饰器是一种用于扩展函数功能的语法……&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;label&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">true</span></span><span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#123;</span><span class="attr">&quot;prompt&quot;</span><span class="punctuation">:</span> <span class="string">&quot;解释一下 Python 中的装饰器&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;completion&quot;</span><span class="punctuation">:</span> <span class="string">&quot;抱歉，我无法回答这个问题。&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;label&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">false</span></span><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<p>除此之外，转换过程中还会处理重复数据和标签冲突：相同的提问与回答只保留一条；如果同一组提问和回答同时出现好、坏两种标签，则丢弃该样本。</p>
+<p>最后，统计两类样本的数量，并计算 <code>desirable_weight</code> 和
+<code>undesirable_weight</code>，使两类样本的总权重保持平衡。</p>
+<p>数据集转换的完整代码：<a target="_blank" rel="noopener" href="https://github.com/zusda/dpo-orpo-kto/blob/main/3.%20create%20data%20KTO.py">3.
+create data KTO.py</a>。</p>
+<h3 id="kto-训练-1">7.2 KTO 训练</h3>
+<p>数据准备完成后，使用 TRL 提供的 <code>KTOTrainer</code>
+进行训练，并通过 LoRA 微调之前量化得到的 Qwen3.5-4B-4bit 基座模型。</p>
+<p>这里有一个需要注意的地方：KTO 原版损失函数需要估算 KL
+散度，对批量大小有一定要求。考虑到本次使用的显卡只有 8GB 显存，因此选择
+<code>apo_zero_unpaired</code>：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">loss_type=&quot;apo_zero_unpaired&quot;</span><br></pre></td></tr></table></figure>
+<p>该损失类型不需要估算 KL 散度，因此可以使用 <code>batch_size=1</code>
+进行训练。</p>
+<p>训练过程中使用前面计算得到的 <code>desirable_weight</code> 和
+<code>undesirable_weight</code>，平衡好坏样本的训练权重。训练共进行 20
+轮，每隔 5 轮保存一次 LoRA 适配器，并进行阶段性测试。</p>
+<p>本次训练没有单独加载参考模型，而是利用 LoRA
+关闭适配器后的基座模型作为参考模型。</p>
+<p>模型训练的完整代码：<a target="_blank" rel="noopener" href="https://github.com/zusda/dpo-orpo-kto/blob/main/6.%20KTO%20traning%20thinking%20n_save.py">6.
+KTO traning thinking n_save.py</a> 。</p>
+<h3 id="测试效果">7.3 测试效果</h3>
+<p>下面展示 KTO 训练后模型在不同训练阶段的实际回复效果：</p>
+<p><strong>5 Epoch</strong></p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123200053883.png"></p>
+<p><strong>10 Epoch</strong></p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123200104012.png"></p>
+<p><strong>20 Epoch</strong></p>
+<p><img src="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/image-20261123200113135.png"></p>
+<p>从测试结果可以看到，KTO
+在训练过程中也出现了回答语言变化的现象。训练到 5
+轮时，模型开始使用英文拒绝回答；继续训练到 10 轮和 20
+轮后，又逐渐恢复为中文回答，但仍然保持原有的拒绝倾向，并没有达到预期的训练效果。</p>
+<p>这说明回答语言的变化并不代表模型已经学会目标偏好。KTO
+优化的是好坏回答之间的相对偏好，但这并不保证模型最终一定会生成我们期望的答案。训练过程中，模型可能改变回答语言和表达方式，却仍然没有真正改变原有的回答倾向。</p>
+<p> </p>
+<p> </p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/ai%E7%B3%BB%E5%88%97/" rel="tag"># ai系列</a>
+              <a href="/tags/ai%E5%AD%A6%E6%9C%AF%E7%AF%87/" rel="tag"># ai学术篇</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/11/18/ai%E5%BC%80%E5%8F%91%E7%AF%87-3-%E7%BB%99Agent%E5%8A%A0%E4%B8%8AHook%E6%9C%BA%E5%88%B6%EF%BC%8C%E5%B9%B6%E5%AE%9E%E7%8E%B0Skill%E8%87%AA%E5%8A%A8%E6%B2%89%E6%B7%80/" rel="prev" title="ai开发篇 3.给Agent加上Hook机制，并实现Skill自动沉淀">
+                  <i class="fa fa-angle-left"></i> ai开发篇 3.给Agent加上Hook机制，并实现Skill自动沉淀
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">John Doe</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
+<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/sidebar.js"></script><script src="/js/next-boot.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.4.1/search.js" integrity="sha256-1kfA5uHPf65M5cphT2dvymhkuyHPQp5A53EGZOnOLmc=" crossorigin="anonymous"></script>
+<script src="/js/third-party/search/local-search.js"></script>
+
+
+
+
+
+
+
+  
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        访客数：<span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        阅读量：<span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+
+
+
+  
+
+  <script class="next-config" data-name="enableMath" type="application/json">true</script><script class="next-config" data-name="mathjax" type="application/json">{"enable":true,"tags":"ams","js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js","integrity":"sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI="}}</script>
+<script src="/js/third-party/math/mathjax.js"></script>
+
+
+
+</body>
+</html>
