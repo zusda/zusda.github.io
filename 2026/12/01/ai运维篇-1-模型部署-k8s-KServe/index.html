@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" integrity="sha256-5eIC48iZUHmSlSUz9XtjRyK2mzQkHScZY1WdMaoz74E=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"zusda.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.21.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"copycode":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.xml","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js"></script>
+
+<link rel="stylesheet" href="https://unpkg.com/aplayer@1.10.1/dist/APlayer.min.css">
+<div id="aplayer"></div>
+<script src="https://unpkg.com/aplayer@1.10.1/dist/APlayer.min.js"></script>
+<script>
+  const ap = new APlayer({
+    container: document.getElementById('aplayer'),
+    fixed: true,
+    autoplay: false,
+    lrcType: 3,            // 3 = 从每首歌的 lrc 字段指向的文件加载歌词
+    audio: [
+      {
+        name: 'From a Place of Love.mp3',
+        artist: 'Mili',
+        url: '/music/Mili - From a Place of Love.mp3',
+        lrc: '/music/Mili - From a Place of Love.lrc'
+      },
+    ]
+  });
+</script>
+
+
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-RR3FGV78B0"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-RR3FGV78B0');
+</script>
+
+
+
+
+    <meta name="description" content="前言 本文主要介绍模型部署的整体流程及相关知识，并以 Kubernetes（K8s）+ KServe 为基础，实现模型的部署与服务化。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="ai运维篇 1.模型部署(k8s+KServe)">
+<meta property="og:url" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/index.html">
+<meta property="og:site_name" content="Hexo">
+<meta property="og:description" content="前言 本文主要介绍模型部署的整体流程及相关知识，并以 Kubernetes（K8s）+ KServe 为基础，实现模型的部署与服务化。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201023311209.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201023915530.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201024916688.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201024958727.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201073119144.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201073505139.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201073851651.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201073948185.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201084026177.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201083546830.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201084650839.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201085627810.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201090243900.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201090408725-1796095032652-1.png">
+<meta property="article:published_time" content="2026-11-30T17:21:32.000Z">
+<meta property="article:modified_time" content="2026-12-01T03:58:50.450Z">
+<meta property="article:author" content="John Doe">
+<meta property="article:tag" content="ai系列">
+<meta property="article:tag" content="ai运维篇">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201023311209.png">
+
+
+<link rel="canonical" href="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/">
+
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/","path":"2026/12/01/ai运维篇-1-模型部署-k8s-KServe/","title":"ai运维篇 1.模型部署(k8s+KServe)"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>ai运维篇 1.模型部署(k8s+KServe) | Hexo</title>
+  
+
+
+
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Hexo</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%89%8D%E8%A8%80"><span class="nav-text">前言</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#k8s-kserve-%E6%96%B9%E6%A1%88%E9%80%89%E6%8B%A9%E7%90%86%E7%94%B1"><span class="nav-text">1. K8s + KServe 方案选择理由</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%A8%A1%E5%9E%8B%E5%87%86%E5%A4%87"><span class="nav-text">2. 模型准备</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%A8%A1%E5%9E%8B%E6%96%87%E4%BB%B6%E8%BF%81%E7%A7%BB"><span class="nav-text">模型文件迁移</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#k8s"><span class="nav-text">3. K8s</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AE%89%E8%A3%85"><span class="nav-text">3.1 安装</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#kubernetes-%E7%90%86%E8%AE%BA"><span class="nav-text">3.2 Kubernetes 理论</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#node-%E5%92%8C-namespace-%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="nav-text">1. Node 和 Namespace 的关系</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#node-%E6%98%AF%E4%BB%80%E4%B9%88"><span class="nav-text">2. Node 是什么？</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#pod-%E6%98%AF%E4%BB%80%E4%B9%88"><span class="nav-text">3. Pod 是什么？</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#container-%E6%98%AF%E4%BB%80%E4%B9%88"><span class="nav-text">4. Container 是什么？</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#control-plane"><span class="nav-text">3.3 Control Plane</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%AE%80%E5%8D%95%E4%BD%BF%E7%94%A8"><span class="nav-text">3.4 简单使用</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#minikube-%E9%9B%86%E7%BE%A4%E7%AE%A1%E7%90%86"><span class="nav-text">3.4.1 Minikube 集群管理</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#kubectl-%E5%9F%BA%E7%A1%80%E6%93%8D%E4%BD%9C"><span class="nav-text">3.4.2 kubectl 基础操作</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#kubernetes-%E5%B8%B8%E8%A7%81%E8%B5%84%E6%BA%90%E5%8F%8A-deployment"><span class="nav-text">3.4.3 Kubernetes 常见资源及
+Deployment</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#kubernetes-api-%E4%BB%A3%E7%90%86%E8%AE%BF%E9%97%AE"><span class="nav-text">3.4.4 Kubernetes API 代理访问</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#kubernetes-%E9%83%A8%E7%BD%B2-vllm-%E7%9A%84%E5%9F%BA%E6%9C%AC%E6%B5%81%E7%A8%8B"><span class="nav-text">3.4.5 Kubernetes 部署 vLLM
+的基本流程</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%A4%9A%E9%9B%86%E7%BE%A4%E7%AE%A1%E7%90%86"><span class="nav-text">3.4.6 多集群管理</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#kubeconfig-%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6"><span class="nav-text">3.4.7 kubeconfig 配置文件</span></a></li></ol></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#kserve"><span class="nav-text">4. KServe</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#kserve-%E7%AE%80%E4%BB%8B"><span class="nav-text">4.1 KServe 简介</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%8E%AF%E5%A2%83%E5%87%86%E5%A4%87"><span class="nav-text">4.2 环境准备</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#wsl-%E8%BF%9E%E6%8E%A5-windows-%E4%B8%AD%E7%9A%84-minikube-%E9%9B%86%E7%BE%A4"><span class="nav-text">4.3 WSL 连接 Windows 中的
+Minikube 集群</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%85%8D%E7%BD%AE-minikube-gpu-%E6%94%AF%E6%8C%81"><span class="nav-text">4.4 配置 Minikube GPU 支持</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%88%9B%E5%BB%BA-gpu-%E9%9B%86%E7%BE%A4"><span class="nav-text">4.4.1 创建 GPU 集群</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#node-gpu-%E8%B5%84%E6%BA%90%E6%B3%A8%E5%86%8C%E9%97%AE%E9%A2%98"><span class="nav-text">4.4.2 Node GPU 资源注册问题</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#pod-gpu-%E8%AE%BF%E9%97%AE%E9%97%AE%E9%A2%98"><span class="nav-text">4.4.3 Pod GPU 访问问题</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AE%89%E8%A3%85-kserve"><span class="nav-text">4.5 安装 KServe</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AE%89%E8%A3%85-serving-runtime"><span class="nav-text">4.6 安装 Serving Runtime</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%85%8D%E7%BD%AE-vllm-runtime"><span class="nav-text">4.7 配置 vLLM Runtime</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%87%86%E5%A4%87%E6%A8%A1%E5%9E%8B%E5%AD%98%E5%82%A8"><span class="nav-text">4.8 准备模型存储</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#minikube-mount"><span class="nav-text">4.8.1 minikube mount</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%88%9B%E5%BB%BA-pv"><span class="nav-text">4.8.2 创建 PV</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%88%9B%E5%BB%BA-pvc"><span class="nav-text">4.8.3 创建 PVC</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%BA%94%E7%94%A8-pv-%E5%92%8C-pvc"><span class="nav-text">4.8.4 应用 PV 和 PVC</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E4%B8%89%E8%80%85%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="nav-text">4.8.5 三者的关系</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%85%8D%E7%BD%AE-vllm-%E5%90%AF%E5%8A%A8%E5%8F%82%E6%95%B0"><span class="nav-text">4.9 配置 vLLM 启动参数</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%88%9B%E5%BB%BA-inferenceservice"><span class="nav-text">4.10 创建 InferenceService</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%8B%89%E5%8F%96-vllm-%E9%95%9C%E5%83%8F"><span class="nav-text">4.11 拉取 vLLM 镜像</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%A8%A1%E5%9E%8B%E6%96%87%E4%BB%B6%E8%BF%81%E7%A7%BB%E5%88%B0-minikube-node"><span class="nav-text">4.12 模型文件迁移到 Minikube
+Node</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#vllm-%E6%97%A5%E5%BF%97%E6%9F%A5%E7%9C%8B"><span class="nav-text">4.13 vLLM 日志查看</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AE%BF%E9%97%AE%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86%E6%9C%8D%E5%8A%A1"><span class="nav-text">4.14 访问模型推理服务</span></a></li></ol></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">John Doe</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">95</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">3</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">33</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://zusda.github.io/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="John Doe">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Hexo">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="ai运维篇 1.模型部署(k8s+KServe) | Hexo">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          ai运维篇 1.模型部署(k8s+KServe)
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-12-01 01:21:32 / 修改时间：11:58:50" itemprop="dateCreated datePublished" datetime="2026-12-01T01:21:32+08:00">2026-12-01</time>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="前言">前言</h2>
+<p>本文主要介绍模型部署的整体流程及相关知识，并以 Kubernetes（K8s）+
+KServe 为基础，实现模型的部署与服务化。</p>
+<span id="more"></span>
+<p>姑且将 AI 系列后续内容分为以下 4 个部分：</p>
+<ol type="1">
+<li><strong>学术篇：</strong> LLM
+基础知识、模型训练、各类算法的原理与实现等。</li>
+<li><strong>开发篇：</strong> Agent 框架、各类 AI 应用的开发等。</li>
+<li><strong>运维篇：</strong> Agent 应用的部署、推理参数测试等。</li>
+<li><strong>杂项：</strong> AI
+渗透、视频生成、音频生成、超分辨率等其他内容。</li>
+</ol>
+<hr>
+<p>本篇是在 Windows + WSL
+环境下完成的，因此在实际部署过程中遇到了不少兼容性问题和
+Bug。如果是在原生 Linux 环境下操作，应该会少很多这类问题。</p>
+<p>另外，由于原始笔记比较零散，整理过程中难免会有一些重复的说明，还请见谅。同时，这也是我第一次从零开始学习和接触
+Kubernetes，文章中的部分内容可能存在理解不准确或技术错误的地方。如果发现问题，欢迎指出，我会及时核实并修正。</p>
+<hr>
+<h2 id="k8s-kserve-方案选择理由">1. K8s + KServe 方案选择理由</h2>
+<p>模型部署并不一定需要依赖复杂的管理框架。最简单的方式是在一台机器上安装
+vLLM 及其相关依赖，然后通过 vLLM 启动模型服务，暴露 API
+接口供外部调用。只要模型能够正常加载，并且 API
+服务可以通过网络访问，就可以认为完成了基本的模型部署。</p>
+<p>不过，在企业级应用中，通常会引入<strong>专门的管理框架</strong>，<strong>对模型服务进行统一部署和管理</strong>。其中，<strong>Kubernetes（K8s）+
+KServe 是一种比较成熟的方案</strong>。</p>
+<p>K8s
+是经过大量生产实践验证的容器编排与管理平台，可以统一管理容器的部署、运行、扩缩容和故障恢复等。KServe
+则是在 K8s
+的基础上提供模型服务管理能力，能够将模型部署流程与底层容器管理结合起来。因此，对于需要管理多个模型服务、支持扩缩容以及保障服务稳定性的企业场景，这套方案具有较好的适用性。</p>
+<p>当然，<strong>这套方案也会带来更高的资源开销和运维复杂度</strong>。K8s
+本身需要运行控制平面及相关组件，而模型服务通常也需要独立的容器环境。通常每个
+vLLM 模型服务会运行在独立的 Pod 中。当然，也可以根据实际需求，在同一个
+Pod
+中运行多个容器，或者通过其他方式组织多个模型服务，但需要自行处理资源分配和服务管理等问题。</p>
+<p>对于个人开发者或规模较小的企业，也可以考虑 <strong>Xinference
+等相对轻量的模型管理框架</strong>。这类方案通常不需要搭建完整的 K8s
+集群，部署和管理流程也相对简单。</p>
+<p>不过，我最终没有选择 Xinference，而是采用了 K8s + KServe
+方案。主要原因是，在实际部署过程中，我遇到了一些难以定位和解决的问题。由于相关问题的资料和排查经验相对有限，尤其是在
+WSL 环境下，vLLM
+服务无法稳定启动，即使成功启动，中途也可能出现异常退出的情况。经过两天的尝试，仍然没有找到可靠的解决方案。</p>
+<p>因此，综合考虑方案的成熟度、社区资料、问题排查难度以及后续扩展需求，我最终选择了
+K8s + KServe 作为本次模型部署的技术方案。</p>
+<p> </p>
+<p> </p>
+<h2 id="模型准备">2. 模型准备</h2>
+<p>由于本机使用的 GPU 显存较小，因此我选择了参数规模相对较小的 Qwen3.5
+模型。不过，即使选择了较小的模型，在实际部署时仍然面临显存不足的问题，因此还需要进一步对模型进行量化，以降低显存占用。</p>
+<p>考虑到后续使用 vLLM 作为模型推理引擎，因此这里选择与 vLLM 兼容的
+llm-compressor 进行模型量化。具体采用 GPTQ 算法，将模型量化为 W4A16
+格式，即权重使用 4 bit 表示，激活值保持 16 bit。</p>
+<p>核心配置如下：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> llmcompressor.modifiers.gptq <span class="keyword">import</span> GPTQModifier</span><br><span class="line"></span><br><span class="line">...</span><br><span class="line"></span><br><span class="line">recipe = GPTQModifier(</span><br><span class="line">    targets=<span class="string">&quot;Linear&quot;</span>,</span><br><span class="line">    scheme=<span class="string">&quot;W4A16&quot;</span>,</span><br><span class="line">    ignore=[<span class="string">&quot;lm_head&quot;</span>],  <span class="comment"># 通常不量化输出头</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">...</span><br></pre></td></tr></table></figure>
+<p>完整代码地址：<a target="_blank" rel="noopener" href="https://github.com/zusda/bin/blob/main/quantize_int4.py">quantize_int4.py</a></p>
+<h3 id="模型文件迁移">模型文件迁移</h3>
+<p>量化完成后，模型首先保存在 Windows
+文件系统中。不过，在后续部署过程中，我使用的是运行在 Windows Docker
+Desktop 中的 Minikube，因此还需要考虑模型文件在 Windows、WSL 和 Minikube
+Node 之间的存储与访问问题。</p>
+<p>最初，模型保存在 Windows 文件系统中，再通过
+<code>minikube mount</code> 将 Windows 目录映射到 Minikube 内部，供
+Kubernetes Pod 通过 <code>/mnt/models</code> 读取模型。</p>
+<p>不过，在实际运行时，日志中出现了以下信息：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Filesystem type for checkpoints: 9P</span><br></pre></td></tr></table></figure>
+<p>这说明模型文件所在的文件系统使用了 9P 文件共享机制，涉及 Windows 与
+Linux 之间的跨文件系统访问。</p>
+<p>这种方式存在一定的性能开销，主要体现在以下几个方面：</p>
+<ul>
+<li>模型包含大量 safetensors 权重文件，加载时需要连续读取大量数据。</li>
+<li>Windows 文件系统通过 WSL 共享给 Linux
+使用，会引入额外的文件访问开销。</li>
+<li>模型启动时，需要从磁盘读取权重并加载到 GPU 显存，因此磁盘 I/O
+性能会直接影响模型加载时间。</li>
+</ul>
+<p>对于模型部署而言，模型加载本身就可能消耗较长时间，如果文件读取还受到跨文件系统访问的影响，启动时间会进一步增加。</p>
+<p>因此，我最终选择将模型迁移到 WSL 自身的 ext4 文件系统中，避免通过
+Windows 与 Linux 之间的文件共享机制读取模型文件。</p>
+<p><strong>这一步非常有必要。</strong>
+模型权重文件通常较大，加载过程中涉及大量磁盘 I/O。将模型放在 WSL 自身的
+Linux
+文件系统中，可以减少跨文件系统访问带来的额外开销，改善模型加载效率。</p>
+<p> </p>
+<p> </p>
+<h2 id="k8s">3. K8s</h2>
+<h3 id="安装">3.1 安装</h3>
+<p>从 <a target="_blank" rel="noopener" href="https://minikube.sigs.k8s.io/docs/start/?arch=%2Fwindows%2Fx86-64">Minikube
+官方网站</a> 下载
+<code>minikube-installer.exe</code>，正常安装即可。</p>
+<p>Kubernetes（K8s）是一套容器编排与管理系统，其核心管理接口是
+Kubernetes API，而 <code>kubectl</code> 是用于与 Kubernetes API
+交互的命令行工具。</p>
+<p>Minikube 是一个轻量级的 Kubernetes
+集群管理工具，可以通过命令快速创建和管理 Kubernetes
+集群。它主要面向本地开发、学习和测试场景。</p>
+<p>安装 Minikube 后，可以<strong>使用 <code>minikube</code>
+命令管理集群</strong>，<strong>使用 <code>kubectl</code> 管理集群内部的
+Kubernetes 资源</strong>。</p>
+<p>需要注意的是，Minikube 并不等于安装了 Kubernetes
+所有组件。它会在<strong>创建集群时配置所需的 Kubernetes
+组件和运行环境</strong>，而 <code>kubectl</code>
+也可以独立安装和使用。</p>
+<h3 id="kubernetes-理论">3.2 Kubernetes 理论</h3>
+<p>先看下图中的 Kubernetes 整体结构。</p>
+<p><img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201023311209.png"></p>
+<p>Kubernetes 中最大的管理单位是
+Cluster（集群）。一个集群内部包含一套完整的 Kubernetes 管理体系，主要由
+Control Plane（控制平面）和 Node（节点）组成。</p>
+<p>Control Plane 负责整个集群的管理和调度，内部包含多个核心组件，例如
+API Server、Scheduler、Controller Manager 和 etcd 等。</p>
+<p>Node
+则负责运行实际的工作负载，例如模型服务、数据库和其他应用程序。</p>
+<blockquote>
+<p>Minikube 是一个轻量级的 Kubernetes
+集群管理工具，可以通过命令直接创建一个 Kubernetes 集群及其 Node
+资源。</p>
+<p>在默认的单节点模式下，集群中只有一个 Node，Control Plane
+组件也部署在这个 Node 内部，负责整个集群的管理和调度。</p>
+<p>实际上，一个 Kubernetes 集群可以包含多个 Node，而 Minikube
+默认创建的是单节点集群，也支持通过配置创建多节点集群。</p>
+</blockquote>
+<p>下面是更加精简的一套结构图：</p>
+<p><img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201023915530.png" style="zoom:80%;"></p>
+<h4 id="node-和-namespace-的关系">1. Node 和 Namespace 的关系</h4>
+<p>它们是两个不同维度的概念：</p>
+<ul>
+<li><strong>Node</strong>：集群中的计算节点，可以理解为一台物理机、虚拟机，或者由容器模拟出来的
+Linux 环境。</li>
+<li><strong>Namespace</strong>：Kubernetes
+集群内部的逻辑资源分组，用于组织和隔离资源。</li>
+</ul>
+<p>两者没有包含关系。</p>
+<p>一个 Namespace 可以包含运行在多个 Node 上的 Pod，一个 Node
+也可以同时运行多个 Namespace 中的 Pod。</p>
+<hr>
+<h4 id="node-是什么">2. Node 是什么？</h4>
+<p>可以先<strong>把 Node 理解成一台独立的 Linux 计算环境</strong>。</p>
+<p>在你的 Minikube 环境中，Node 实际上是通过 Docker 容器模拟出来的 Linux
+环境。</p>
+<p>Node 内部运行着许多组件，例如：</p>
+<ul>
+<li><strong>Linux 内核</strong>：提供底层操作系统能力。</li>
+<li><strong>kubelet</strong>：负责管理当前 Node 上的 Pod，确保容器按照
+Kubernetes 的要求运行。</li>
+<li><strong>Container Runtime</strong>：容器运行时，负责创建和运行
+Container，例如 containerd、CRI-O。</li>
+<li><strong>kube-proxy</strong>：负责 Service
+网络转发，也可以由其他网络实现替代。</li>
+</ul>
+<p>除了这些组件，Node 内部还会运行其他系统服务和 Kubernetes
+相关组件。</p>
+<hr>
+<h4 id="pod-是什么">3. Pod 是什么？</h4>
+<p>Pod 是 Kubernetes 管理和调度工作负载的最小单位。</p>
+<p>它不是一个独立的 Linux 系统，也不是一个
+Container，而是一个用于组织和管理 Container 的单位。</p>
+<p>一个 Pod 可以包含一个或多个 Container。</p>
+<figure>
+<img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201024916688.png" alt="Node-pod-container结构图">
+<figcaption aria-hidden="true">Node-pod-container结构图</figcaption>
+</figure>
+<p>Pod 内的 Container 共享网络环境，例如 IP 地址和端口空间，也可以通过
+Volume 共享存储。</p>
+<p>因此，可以把 Pod 理解为 Container
+的管理和运行载体，而不是一个独立的操作系统。</p>
+<hr>
+<h4 id="container-是什么">4. Container 是什么？</h4>
+<p>Container（容器）通常是由容器镜像实例化出来的运行实例。</p>
+<p>镜像提供应用程序运行所需的文件、依赖和配置，<strong>Container</strong>
+则是<strong>镜像实际运行后的实例</strong>。</p>
+<figure>
+<img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201024958727.png" alt="container">
+<figcaption aria-hidden="true">container</figcaption>
+</figure>
+<p>例如，部署 vLLM 时，可以通过 vLLM 镜像创建 Container，在其中运行 vLLM
+服务，加载模型并对外提供 API 接口。</p>
+<p> </p>
+<p> </p>
+<h3 id="control-plane">3.3 Control Plane</h3>
+<p>Control Plane 是 Kubernetes
+集群的管理核心，负责集群的管理、调度和状态维护。根据集群规模和高可用需求，可以采用不同的部署方式。</p>
+<p><strong>Control Plane 的部署方式</strong></p>
+<ul>
+<li><p><strong>Minikube 单节点集群</strong></p>
+<p>默认情况下，Minikube 创建的是单节点集群，Control Plane 和 Worker
+工作负载都运行在同一个 Node 中。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">Cluster</span><br><span class="line">└── Node A</span><br><span class="line">    ├── Linux 系统及 Kubernetes Node 组件</span><br><span class="line">    ├── Control Plane</span><br><span class="line">    └── Worker 工作负载</span><br></pre></td></tr></table></figure></li>
+<li><p><strong>Control Plane 与 Worker 分离</strong></p>
+<p>在常见的多节点集群中，可以将 Control Plane 和 Worker 分别部署在不同的
+Node 上，将集群管理任务与实际业务工作负载分开。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">Cluster</span><br><span class="line">├── Node A（Control Plane）</span><br><span class="line">├── Node B（Worker）</span><br><span class="line">└── Node C（Worker）</span><br></pre></td></tr></table></figure></li>
+<li><p><strong>高可用 Control Plane</strong></p>
+<p>对于生产环境，还可以部署多个 Control Plane
+节点，通过高可用机制协同工作，降低单个控制平面节点故障对集群管理造成的影响。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">Cluster</span><br><span class="line">├── Node A（Control Plane）</span><br><span class="line">├── Node B（Control Plane）</span><br><span class="line">├── Node C（Control Plane）</span><br><span class="line">├── Node D（Worker）</span><br><span class="line">└── Node E（Worker）</span><br></pre></td></tr></table></figure></li>
+</ul>
+<p><strong>Control Plane 内部组件</strong></p>
+<p>Control Plane 内部包含多个核心组件，分别负责 Kubernetes
+集群的管理、调度和状态维护。</p>
+<table>
+<colgroup>
+<col style="width: 44%">
+<col style="width: 55%">
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kube-apiserver</td>
+<td>API 入口，接收和处理 Kubernetes 管理请求</td>
+</tr>
+<tr>
+<td>etcd</td>
+<td>保存集群状态和配置信息</td>
+</tr>
+<tr>
+<td>kube-scheduler</td>
+<td>为待调度的 Pod 选择合适的 Node</td>
+</tr>
+<tr>
+<td>kube-controller-manager</td>
+<td>运行各种控制器，协调实际状态与期望状态</td>
+</tr>
+<tr>
+<td>cloud-controller-manager（可选）</td>
+<td>对接云平台，管理云资源</td>
+</tr>
+</tbody>
+</table>
+<p> </p>
+<p> </p>
+<h3 id="简单使用">3.4 简单使用</h3>
+<h4 id="minikube-集群管理">3.4.1 Minikube 集群管理</h4>
+<p>Minikube 提供了一套命令行工具，用于创建、启动、停止和删除本地
+Kubernetes 集群。</p>
+<p>常用命令：</p>
+<p>常用命令：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 创建并启动默认集群</span></span><br><span class="line">minikube start</span><br><span class="line"></span><br><span class="line"><span class="comment"># 停止当前集群</span></span><br><span class="line">minikube stop</span><br><span class="line"></span><br><span class="line"><span class="comment"># 删除当前集群</span></span><br><span class="line">minikube delete</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看所有 Minikube 集群</span></span><br><span class="line">minikube profile list</span><br></pre></td></tr></table></figure>
+<p>执行 <code>minikube start</code> 后，可以在 Docker 中看到一个名为
+<code>minikube</code> 的容器。</p>
+<figure>
+<img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201073119144.png" alt="minikube start">
+<figcaption aria-hidden="true">minikube start</figcaption>
+</figure>
+<p>这个容器实际上就是当前 Minikube 集群的 Node 运行环境。在 Docker
+Driver 模式下，Minikube 使用 Docker 容器来模拟 Kubernetes Node。</p>
+<p>如果需要创建第二个独立的集群，可以使用 <code>-p</code> 指定 Profile
+名称：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">minikube start -p minikube2</span><br></pre></td></tr></table></figure>
+<p>这里的 <code>-p</code> 表示指定 Minikube Profile 名称。Minikube
+会根据这个名称创建并管理另一套独立的集群。</p>
+<p>需要注意，Profile 名称是 Minikube 用来区分集群的标识，并不是直接修改
+Kubernetes Node 的名称。</p>
+<hr>
+<h4 id="kubectl-基础操作">3.4.2 kubectl 基础操作</h4>
+<p><code>kubectl</code> 是 Kubernetes
+的命令行管理工具，主要用于查询和管理集群中的各种资源。</p>
+<p><strong>1. 查看集群信息</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查看集群中的 Node</span></span><br><span class="line">kubectl get nodes</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看所有命名空间中的 Pod</span></span><br><span class="line">kubectl get pods -A</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看所有命名空间</span></span><br><span class="line">kubectl get namespaces</span><br><span class="line"></span><br><span class="line"><span class="comment"># 简写形式</span></span><br><span class="line">kubectl get ns</span><br></pre></td></tr></table></figure>
+<p><strong>2. 查看常见资源</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查看 Deployment</span></span><br><span class="line">kubectl get deployments</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看 ReplicaSet</span></span><br><span class="line">kubectl get replicasets</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看 Pod</span></span><br><span class="line">kubectl get pods</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看指定命名空间中的 Pod</span></span><br><span class="line">kubectl get pods -n kube-system</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看所有命名空间中的 Deployment</span></span><br><span class="line">kubectl get deployments -A</span><br></pre></td></tr></table></figure>
+<p>这里需要理解 Namespace（命名空间）的作用。</p>
+<p>Kubernetes 使用 Namespace 对集群内部的资源进行逻辑分组和隔离。</p>
+<p>kubectl 在执行资源查询或管理命令时，如果没有指定
+Namespace，默认使用当前 Context 配置的
+Namespace。如果没有单独配置，通常就是 <code>default</code>。</p>
+<p>如果想查询所有 Namespace 中的资源，可以使用 <code>-A</code> 或
+<code>--all-namespaces</code>。</p>
+<p><strong>3. 查看资源详细信息</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查看 Pod 的详细信息</span></span><br><span class="line">kubectl describe pod &lt;Pod名称&gt;</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看指定命名空间中的 Pod</span></span><br><span class="line">kubectl describe pod &lt;Pod名称&gt; -n kube-system</span><br></pre></td></tr></table></figure>
+<p><code>describe</code>
+可以查看资源的详细信息，包括状态、配置、调度情况以及相关事件，排查 Pod
+启动失败等问题时非常有用。</p>
+<p><strong>4. 切换默认 Namespace</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 将当前 Context 的默认 Namespace 修改为 kube-system</span></span><br><span class="line">kubectl config set-context --current --namespace=kube-system</span><br></pre></td></tr></table></figure>
+<p>查看当前 Context 使用的 Namespace：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl config view --minify -o jsonpath=<span class="string">&quot;&#123;..namespace&#125;&quot;</span></span><br></pre></td></tr></table></figure>
+<p>如果没有配置 Namespace，该命令可能不会返回内容，此时默认使用
+<code>default</code>。</p>
+<hr>
+<h4 id="kubernetes-常见资源及-deployment">3.4.3 Kubernetes 常见资源及
+Deployment</h4>
+<p>Kubernetes 内部有许多资源对象，不同资源负责不同的管理任务。</p>
+<p><strong>1. 工作负载（Workloads）</strong></p>
+<ul>
+<li><strong>Pod</strong>：Kubernetes
+管理和调度工作负载的最小单位，可以包含一个或多个 Container。</li>
+<li><strong>ReplicaSet</strong>：负责维持指定数量的 Pod 副本，通常由
+Deployment 自动管理。</li>
+<li><strong>Deployment</strong>：用于管理无状态应用的部署，支持副本数量管理、滚动更新和版本回滚。</li>
+<li><strong>StatefulSet</strong>：用于管理有状态应用，提供稳定的 Pod
+身份和存储关联，常用于数据库等场景。</li>
+<li><strong>DaemonSet</strong>：确保符合条件的 Node 上运行指定的
+Pod，常用于日志采集和节点监控。</li>
+<li><strong>Job</strong>：执行一次性任务，任务完成后结束，常用于数据处理和模型训练。</li>
+<li><strong>CronJob</strong>：按照指定时间计划定期创建
+Job，常用于定时清理和数据备份。</li>
+</ul>
+<p><strong>2. 网络资源（Networking）</strong></p>
+<ul>
+<li><strong>Service</strong>：为一组 Pod 提供稳定的网络访问入口，即使
+Pod 被重新创建，Service 也可以继续提供稳定的访问地址。</li>
+<li><strong>Ingress</strong>：管理 HTTP/HTTPS
+外部访问路由，将外部请求转发到集群内部的 Service。通常需要配合 Ingress
+Controller 使用。</li>
+</ul>
+<p><strong>3. 配置与存储（Configuration &amp; Storage）</strong></p>
+<ul>
+<li><strong>ConfigMap</strong>：保存普通应用配置，例如环境变量和配置文件。</li>
+<li><strong>Secret</strong>：保存密码、Token 等敏感配置数据。</li>
+<li><strong>PersistentVolume（PV）</strong>：集群中的持久化存储资源。</li>
+<li><strong>PersistentVolumeClaim（PVC）</strong>：应用申请使用持久化存储的请求。</li>
+</ul>
+<p><strong>4. Deployment 实际使用</strong></p>
+<p>Deployment 是 Kubernetes
+中非常常用的资源，主要用于部署和管理应用。</p>
+<p>例如，创建一个包含 3 个 Nginx 副本的 Deployment：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl create deployment nginx --image=nginx --replicas=3</span><br></pre></td></tr></table></figure>
+<p>执行后，Kubernetes 会创建一个 Deployment，并由它管理一个
+ReplicaSet，最终创建 3 个 Pod，每个 Pod 中运行一个 Nginx Container。</p>
+<p><img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201073505139.png" style="zoom:80%;"></p>
+<p>这里的管理关系是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">Deployment</span><br><span class="line">└── ReplicaSet</span><br><span class="line">    ├── Pod 1</span><br><span class="line">    │   └── Nginx Container</span><br><span class="line">    ├── Pod 2</span><br><span class="line">    │   └── Nginx Container</span><br><span class="line">    └── Pod 3</span><br><span class="line">        └── Nginx Container</span><br></pre></td></tr></table></figure>
+<p>如果其中一个 Pod 意外退出，ReplicaSet
+会检测到实际副本数量低于目标数量，并创建新的 Pod，使副本数量恢复到 3
+个。</p>
+<p>这就是 Kubernetes 的声明式管理机制：用户定义期望状态，Kubernetes
+负责持续协调实际状态，使其尽可能符合期望状态。</p>
+<hr>
+<h4 id="kubernetes-api-代理访问">3.4.4 Kubernetes API 代理访问</h4>
+<p>前面介绍过，kube-apiserver 是 Kubernetes 集群的 API
+服务入口，负责接收和处理 Kubernetes API 请求。</p>
+<p>而 <code>kubectl proxy</code> 可以在本机启动一个 HTTP
+代理服务器，将本地请求转发到 Kubernetes API Server。</p>
+<p>简单理解：</p>
+<ul>
+<li><strong>kube-apiserver</strong>：Kubernetes 集群的 API 服务。</li>
+<li><strong>kubectl proxy</strong>：在本机启动 HTTP
+代理，方便通过本地地址访问 Kubernetes API。</li>
+</ul>
+<p><strong>1. 启动代理</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl proxy</span><br></pre></td></tr></table></figure>
+<p>默认情况下，会在本机的 <code>8001</code> 端口启动代理服务。</p>
+<p><strong>2. 获取 Pod 名称</strong></p>
+<p>例如，可以使用下面的命令获取当前 Namespace 下所有 Pod 的名称：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get pods -o custom-columns=NAME:.metadata.name --no-headers</span><br></pre></td></tr></table></figure>
+<p>输出示例：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubernetes-bootcamp-5cc66bcc9b-tkpqn</span><br></pre></td></tr></table></figure>
+<p>参数说明：</p>
+<ul>
+<li><code>get pods</code>：获取 Pod 列表。</li>
+<li><code>-o custom-columns=NAME:.metadata.name</code>：自定义输出，只显示
+Pod 的名称。</li>
+<li><code>--no-headers</code>：不显示列标题。</li>
+</ul>
+<p><strong>3. 通过 API 代理访问 Pod 中的应用</strong></p>
+<p>假设 <code>kubernetes-bootcamp</code> 应用监听的是 <code>8080</code>
+端口，可以通过以下命令访问：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">curl http://localhost:8001/api/v1/namespaces/default/pods/kubernetes-bootcamp-5cc66bcc9b-tkpqn:8080/proxy/</span><br></pre></td></tr></table></figure>
+<p>这里需要区分两个端口：</p>
+<ul>
+<li><code>8001</code>：本机 <code>kubectl proxy</code>
+代理服务的端口。</li>
+<li><code>8080</code>：Pod 内部应用实际监听的端口。</li>
+</ul>
+<p>请求首先发送到本机的 <code>8001</code> 端口，然后通过 Kubernetes API
+Server 转发到指定 Pod 的 <code>8080</code> 端口，最终访问 Pod
+内运行的应用。</p>
+<hr>
+<h4 id="kubernetes-部署-vllm-的基本流程">3.4.5 Kubernetes 部署 vLLM
+的基本流程</h4>
+<p>理解前面的资源对象后，就可以将 Kubernetes 与 vLLM 联系起来。</p>
+<p>vLLM 本身可以打包成 Docker 镜像，然后通过 Kubernetes
+部署运行，并对外提供模型推理 API 服务。</p>
+<p><strong>1. 镜像制作与容器运行</strong></p>
+<p>vLLM
+的配置可以分为镜像制作阶段和容器运行阶段，不需要全部写入镜像。</p>
+<ul>
+<li><strong>镜像制作阶段</strong>：准备 Python 环境、vLLM
+版本、依赖库及相关启动脚本。</li>
+<li><strong>容器运行阶段</strong>：指定模型路径、GPU
+资源、显存利用率、最大上下文长度、监听端口等。</li>
+</ul>
+<p>例如，直接运行 vLLM 时，可以通过启动命令传入相关配置：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">vllm serve /models/Qwen3-8B \</span><br><span class="line">    --host 0.0.0.0 \</span><br><span class="line">    --port 8000 \</span><br><span class="line">    --gpu-memory-utilization 0.9 \</span><br><span class="line">    --max-model-len 8192</span><br></pre></td></tr></table></figure>
+<p>其中，模型路径和推理参数都可以在容器启动时指定。</p>
+<p><strong>2. Kubernetes 如何部署 vLLM？</strong></p>
+<p>在 Kubernetes 中，通常<strong>通过 Deployment 的 YAML
+配置</strong>定义 vLLM 容器的运行方式。</p>
+<p>例如：</p>
+<ul>
+<li>使用哪个 vLLM 镜像。</li>
+<li>容器启动时执行什么命令。</li>
+<li>加载哪个模型。</li>
+<li>分配多少 GPU 资源。</li>
+<li>使用什么端口。</li>
+<li>配置哪些环境变量和存储卷。</li>
+</ul>
+<p>Deployment 负责管理 Pod 的创建和运行，而 Pod 内部的 Container
+则负责实际运行 vLLM。</p>
+<p><strong>3. Kubernetes + vLLM 的分工</strong></p>
+<ul>
+<li><strong>Kubernetes</strong>：负责容器的部署、调度、资源管理、扩缩容和故障恢复。</li>
+<li><strong>vLLM</strong>：负责加载大语言模型、执行推理计算，并提供推理
+API 服务。</li>
+</ul>
+<p>简单来说：</p>
+<p>Kubernetes 管容器，vLLM 管模型推理。</p>
+<hr>
+<h4 id="多集群管理">3.4.6 多集群管理</h4>
+<p>前面使用 Minikube 创建了一个 Kubernetes 集群。实际上，Minikube
+支持在同一台机器上创建多个相互独立的集群。</p>
+<p>例如，再创建一个名为 <code>minikube2</code> 的集群：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">minikube start -p minikube2</span><br></pre></td></tr></table></figure>
+<p>此时，机器上就有两套独立的 Kubernetes 集群。</p>
+<p><strong>1. 查看当前 kubectl 管理的 Context</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl config get-contexts</span><br></pre></td></tr></table></figure>
+<p>输出示例：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">CURRENT   NAME        CLUSTER     AUTHINFO    NAMESPACE</span><br><span class="line">          minikube    minikube    minikube    default</span><br><span class="line">*         minikube2   minikube2   minikube2   default</span><br></pre></td></tr></table></figure>
+<p>这里需要先理解 Context 的概念。</p>
+<p>Context 是 kubectl 用来确定访问哪个集群、使用哪个用户身份以及默认
+Namespace 的配置。</p>
+<p>一个 Context 主要包含：</p>
+<ul>
+<li>Cluster：指定要连接的 Kubernetes 集群。</li>
+<li>User：指定访问集群时使用的身份认证信息。</li>
+<li>Namespace：指定默认操作的命名空间。</li>
+</ul>
+<p>因此，即使本地存在多个 Kubernetes 集群，kubectl 也可以通过 Context
+确定当前应该连接哪一个。</p>
+<p><strong>2. 切换 Context</strong></p>
+<p>例如，切换到 <code>minikube</code> 集群：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl config use-context minikube</span><br></pre></td></tr></table></figure>
+<p>切换后，后续 kubectl 命令默认就会操作 <code>minikube</code>
+集群。</p>
+<p><strong>3. 不切换 Context，直接指定集群</strong></p>
+<p>如果不想反复切换 Context，也可以在命令中直接指定目标集群：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl --context=minikube get nodes</span><br></pre></td></tr></table></figure>
+<p>这样就可以直接查询 <code>minikube</code> 集群中的
+Node，而不会改变当前默认 Context。</p>
+<hr>
+<h4 id="kubeconfig-配置文件">3.4.7 kubeconfig 配置文件</h4>
+<p>前面介绍了如何使用 kubectl 管理多个 Kubernetes 集群，那么 kubectl
+是如何知道应该连接哪一个集群的？</p>
+<p>这主要依靠 kubeconfig 配置文件。</p>
+<p><strong>1. kubeconfig 的作用</strong></p>
+<p>Kubernetes 提供了统一的管理接口，不论集群是通过 Minikube、Kubeadm
+还是云平台创建的，都可以使用 kubectl 进行管理。</p>
+<p><img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201073851651.png" alt="不同来源的集群" style="zoom:80%;"></p>
+<p>kubectl 主要通过 kubeconfig 文件获取集群连接信息和身份认证信息。</p>
+<p>例如，你有两台远程服务器，分别运行着独立的 Kubernetes 集群：</p>
+<p><img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201073948185.png" alt="举例" style="zoom:80%;"></p>
+<p>每个集群都可以提供对应的 kubeconfig 配置。配置中通常包含：</p>
+<ul>
+<li>集群 API Server 的访问地址。</li>
+<li>集群 CA 证书或其他 TLS 配置。</li>
+<li>用户身份认证信息。</li>
+<li>Context 与默认 Namespace。</li>
+</ul>
+<p><strong>2. 不同集群如何获取 kubeconfig？</strong></p>
+<p>不同集群管理工具提供的获取方式有所不同：</p>
+<ul>
+<li><strong>Minikube</strong>：使用 <code>minikube update-context</code>
+更新本地 kubeconfig 中对应集群的连接信息。</li>
+<li><strong>Kubeadm</strong>：通常从管理员处获取
+<code>/etc/kubernetes/admin.conf</code>。</li>
+<li><strong>K3s</strong>：通常使用
+<code>/etc/rancher/k3s/k3s.yaml</code>。</li>
+<li><strong>AWS EKS</strong>：使用
+<code>aws eks update-kubeconfig</code>。</li>
+<li><strong>Azure AKS</strong>：使用
+<code>az aks get-credentials</code>。</li>
+<li><strong>Google GKE</strong>：使用
+<code>gcloud container clusters get-credentials</code>。</li>
+</ul>
+<p><strong>3. 一个 kubeconfig 可以管理多个集群</strong></p>
+<p>需要注意，kubeconfig 并不要求一个文件只能对应一个集群。</p>
+<p>实际上，一个 kubeconfig 文件可以同时保存多个 Cluster、User 和 Context
+配置。kubectl 就是通过 Context 来确定当前使用哪套配置。</p>
+<p><strong>4. 导出 kubeconfig</strong></p>
+<p>可以将当前 kubectl 加载的所有配置合并并导出：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl config view --raw --flatten &gt; remote-cluster.yaml</span><br></pre></td></tr></table></figure>
+<p>这里：</p>
+<ul>
+<li><code>--raw</code>：显示原始配置，包括敏感认证信息。</li>
+<li><code>--flatten</code>：将相关证书等内容合并到配置文件中，避免依赖外部证书文件路径。</li>
+</ul>
+<p>如果只想导出指定集群的配置，可以使用：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl config view --raw --flatten --minify --context=minikube &gt; remote-cluster.yaml</span><br></pre></td></tr></table></figure>
+<p>这里的 <code>--minify</code> 表示只保留指定 Context 及其关联的
+Cluster 和 User 配置。</p>
+<p><strong>注意：</strong> kubeconfig
+可能包含访问令牌、证书和其他敏感认证信息，导出后需要妥善保管，不要随意分享。</p>
+<p><strong>5. 使用指定 kubeconfig 管理集群</strong></p>
+<p>有了配置文件，就可以通过 <code>--kubeconfig</code>
+指定使用哪一个配置文件。</p>
+<p>例如：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查看集群中的 Node</span></span><br><span class="line">kubectl --kubeconfig=remote-cluster.yaml get nodes</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看所有 Namespace 中的 Pod</span></span><br><span class="line">kubectl --kubeconfig=remote-cluster.yaml get pods -A</span><br></pre></td></tr></table></figure>
+<p>这样，即使本机存在多套
+kubeconfig，也可以通过命令明确指定需要使用的配置文件。</p>
+<p><strong>6. 在 Linux / WSL 中切换 kubeconfig</strong></p>
+<p>如果不想每次执行 kubectl 命令时都指定
+<code>--kubeconfig</code>，可以通过 Linux 环境变量
+<code>KUBECONFIG</code> 指定默认配置文件：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">export</span> KUBECONFIG=/mnt/d/2/remote-cluster.yaml</span><br></pre></td></tr></table></figure>
+<p>设置后，当前 Shell 会话中的 kubectl 命令就会使用该配置文件。</p>
+<p>如果希望恢复默认配置：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">unset</span> KUBECONFIG</span><br></pre></td></tr></table></figure>
+<p>需要注意，<code>export</code> 设置的环境变量只在当前 Shell
+会话及其子进程中生效，关闭终端后不会自动保留。</p>
+<p> </p>
+<p> </p>
+<h2 id="kserve">4. KServe</h2>
+<h3 id="kserve-简介">4.1 KServe 简介</h3>
+<p>KServe 是一个基于 Kubernetes
+的模型部署与推理服务框架，主要用于将训练好的机器学习模型部署到
+Kubernetes 集群中，并提供 HTTP 推理接口。</p>
+<p>KServe 通过扩展 Kubernetes
+API，增加了一系列自定义资源（CRD），使用户可以使用 Kubernetes
+原有的资源管理方式部署和管理模型。</p>
+<p>主要组件包括：</p>
+<ul>
+<li><strong>CRD（Custom Resource Definition）</strong>：扩展 Kubernetes
+API，增加 <code>InferenceService</code>、<code>ServingRuntime</code>
+等资源类型。</li>
+<li><strong>Controller</strong>：监听 KServe
+相关资源的变化，根据资源配置创建和管理底层 Kubernetes 资源。</li>
+<li><strong>Webhook</strong>：对资源进行校验、默认值设置等处理。</li>
+<li><strong>Serving
+Runtime</strong>：定义模型的运行方式，包括使用的镜像、启动命令、端口和环境变量等。</li>
+<li><strong>InferenceService</strong>：声明一个具体的模型推理服务，包括模型存储位置、使用的
+Runtime 和计算资源等。</li>
+</ul>
+<p>简单理解：</p>
+<p>Kubernetes 负责管理容器和集群资源，KServe
+在此基础上增加模型部署和推理服务管理能力。</p>
+<p><strong>KServe 是按照 Kubernetes 集群安装的，一个集群需要单独安装一套
+KServe。</strong></p>
+<p>例如：</p>
+<ul>
+<li>集群 A 安装一套 KServe。</li>
+<li>集群 B 如果也需要使用 KServe，则需要单独安装一套。</li>
+</ul>
+<p>KServe 安装后，会在集群中创建相应的
+CRD、Controller、Webhook、Deployment、Pod 和 Service 等资源。</p>
+<hr>
+<h3 id="环境准备">4.2 环境准备</h3>
+<p>本次环境使用 Windows + WSL2 + Docker Desktop + Minikube。</p>
+<p>主要操作在 WSL 中完成，需要提前安装 <code>kubectl</code>、Helm、yq 和
+jq 等工具。</p>
+<p><strong>安装 kubectl</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">curl -LO <span class="string">&quot;https://dl.k8s.io/release/<span class="subst">$(curl -L -s https://dl.k8s.io/release/stable.txt)</span>/bin/linux/amd64/kubectl&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="built_in">mkdir</span> -p ~/.local/bin</span><br><span class="line">install -m 0755 kubectl ~/.local/bin/kubectl</span><br></pre></td></tr></table></figure>
+<p>确保 <code>~/.local/bin</code> 已加入 PATH：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">echo</span> <span class="string">&#x27;export PATH=&quot;$HOME/.local/bin:$PATH&quot;&#x27;</span> &gt;&gt; ~/.bashrc</span><br><span class="line"><span class="built_in">source</span> ~/.bashrc</span><br></pre></td></tr></table></figure>
+<p>检查：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl version --client</span><br></pre></td></tr></table></figure>
+<p><strong>安装 Helm</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash</span><br></pre></td></tr></table></figure>
+<p><strong>安装 yq</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O ~/.local/bin/yq</span><br><span class="line"></span><br><span class="line"><span class="built_in">chmod</span> +x ~/.local/bin/yq</span><br></pre></td></tr></table></figure>
+<p><strong>安装 jq</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> apt update</span><br><span class="line"><span class="built_in">sudo</span> apt install -y jq</span><br></pre></td></tr></table></figure>
+<p>检查工具：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">kubectl version --client</span><br><span class="line">helm version</span><br><span class="line">yq --version</span><br><span class="line">jq --version</span><br></pre></td></tr></table></figure>
+<hr>
+<h3 id="wsl-连接-windows-中的-minikube-集群">4.3 WSL 连接 Windows 中的
+Minikube 集群</h3>
+<p>Minikube 创建的 Kubernetes 集群运行在 Windows 的 Docker Desktop
+环境中，而我们希望在 WSL 中使用 kubectl 管理它。</p>
+<p>因此，需要将 Windows 中的 Kubernetes 连接配置导出，再让 WSL
+使用该配置连接集群。</p>
+<p><strong>Windows CMD 中导出配置</strong></p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl config view --raw --flatten &gt; remote-cluster.yaml</span><br></pre></td></tr></table></figure>
+<p>该文件包含 Kubernetes 集群的连接信息、用户认证信息和 Context
+等配置。</p>
+<p><strong>WSL 中导入配置</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">export</span> KUBECONFIG=/mnt/d/2/remote-cluster.yaml</span><br></pre></td></tr></table></figure>
+<p>切换到需要管理的集群：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">kubectl config get-contexts</span><br><span class="line">kubectl config use-context minikube-gpu</span><br></pre></td></tr></table></figure>
+<p>检查当前 Context：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl config current-context</span><br></pre></td></tr></table></figure>
+<p>检查节点：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get nodes</span><br></pre></td></tr></table></figure>
+<p>如果能够正常显示节点信息，说明 WSL 中的 kubectl 已经能够连接对应的
+Kubernetes API Server。</p>
+<p>需要注意：</p>
+<ul>
+<li><code>KUBECONFIG</code> 指定 kubectl 使用哪个配置文件。</li>
+<li><code>Context</code> 决定当前 kubectl 操作的是哪个集群。</li>
+<li><code>export KUBECONFIG=...</code> 只对当前 Shell 会话生效。</li>
+</ul>
+<p>如果重启 Minikube 后 API Server 的连接地址或端口发生变化，可以先在
+Windows 中更新 Minikube 的 Context：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">minikube update-context -p minikube-gpu</span><br></pre></td></tr></table></figure>
+<p>然后重新导出配置文件，并在 WSL 中使用更新后的文件。</p>
+<p>并不是每次重启都会改变端口，是否需要重新导出取决于连接配置是否发生变化。</p>
+<hr>
+<h3 id="配置-minikube-gpu-支持">4.4 配置 Minikube GPU 支持</h3>
+<p>在 Windows + WSL2 + Docker Desktop 环境中，让 Kubernetes 使用 GPU
+需要解决两个不同层面的问题：</p>
+<ul>
+<li><strong>Node GPU 资源注册</strong>：让 Kubernetes
+知道节点具有多少张可分配的 GPU。</li>
+<li><strong>Pod GPU 访问</strong>：让实际运行的容器能够访问 GPU 设备和
+NVIDIA 驱动库。</li>
+</ul>
+<p>这两个问题并不相同。即使 Node 已经注册 GPU，也不代表 Pod
+一定能够正常使用 GPU。</p>
+<h4 id="创建-gpu-集群">4.4.1 创建 GPU 集群</h4>
+<p>最初的 Minikube 集群使用 containerd 作为容器运行时：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get nodes -o custom-columns=NAME:.metadata.name,GPU_CAPACITY:.status.capacity.nvidia\\.com/gpu,GPU_ALLOCATABLE:.status.allocatable.nvidia\\.com/gpu</span><br></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">NAME       GPU_CAPACITY   GPU_ALLOCATABLE</span><br><span class="line">minikube   &lt;none&gt;         &lt;none&gt;</span><br></pre></td></tr></table></figure>
+<p>这意味着当前节点没有向 Kubernetes 注册 NVIDIA GPU 资源。</p>
+<p>虽然 WSL 能够使用 GPU，但不代表 Minikube 内部的 Kubernetes Pod
+也能使用 GPU。</p>
+<p>本次使用的 Minikube GPU 配置要求 Docker Driver 配合 Docker Container
+Runtime，因此需要创建一个独立的 GPU 测试集群。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">minikube start -p minikube-gpu \</span><br><span class="line">  --driver=docker \</span><br><span class="line">  --container-runtime=docker \</span><br><span class="line">  --gpus=all \</span><br><span class="line">  --kubernetes-version=v1.37.0</span><br></pre></td></tr></table></figure>
+<p>参数说明：</p>
+<ul>
+<li><code>minikube start</code>：启动 Minikube 集群。如果指定的 Profile
+不存在，则创建新集群。</li>
+<li><code>-p minikube-gpu</code>：指定 Profile
+名称，相当于给集群命名。</li>
+<li><code>--driver=docker</code>：使用 Docker 作为 Minikube
+的底层驱动，通过 Docker 容器运行 Kubernetes Node。</li>
+<li><code>--container-runtime=docker</code>：指定 Kubernetes Node
+内部使用 Docker 作为容器运行时，而不是 containerd。</li>
+<li><code>--gpus=all</code>：将宿主机可用的 GPU 提供给 Minikube
+Node。</li>
+<li><code>--kubernetes-version=v1.37.0</code>：指定 Kubernetes
+版本。</li>
+</ul>
+<p>创建后可以查看 Minikube Profile：</p>
+<figure>
+<img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201084026177.png" alt="minikube profile list">
+<figcaption aria-hidden="true">minikube profile list</figcaption>
+</figure>
+<p>这里需要区分两个概念：</p>
+<ul>
+<li><code>ACTIVE PROFILE</code>：Minikube 当前选中的 Profile。</li>
+<li><code>ACTIVE KUBECONTEXT</code>：kubectl
+当前使用的集群连接配置。</li>
+</ul>
+<p>两者有关联，但并不是同一个状态。</p>
+<p>切换 kubectl Context：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl config use-context minikube-gpu</span><br></pre></td></tr></table></figure>
+<p>创建完成后，再次检查 GPU 资源：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get nodes -o custom-columns=NAME:.metadata.name,GPU:.status.allocatable.nvidia\\.com/gpu</span><br></pre></td></tr></table></figure>
+<p>修复完成后，预期输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">NAME           GPU</span><br><span class="line">minikube-gpu   1</span><br></pre></td></tr></table></figure>
+<p> </p>
+<p> </p>
+<h4 id="node-gpu-资源注册问题">4.4.2 Node GPU 资源注册问题</h4>
+<p><strong>问题原因</strong></p>
+<p>本次问题发生在 Windows + WSL2 + Docker Desktop + Minikube 的 GPU
+透传过程中。</p>
+<p>虽然宿主机和 Minikube Node 容器都能识别 RTX 4070，但 Kubernetes 中的
+NVIDIA Device Plugin 无法正常初始化 NVML。</p>
+<p>核心原因是：<strong>Minikube Node 容器中的 WSL2/NVIDIA
+驱动库没有自动传递到 Device Plugin Pod 中。</strong></p>
+<p>具体表现：</p>
+<ul>
+<li>Windows 主机和 WSL2 都能正常识别 GPU。</li>
+<li>Docker 普通容器通过 <code>--gpus all</code> 可以正常使用 GPU。</li>
+<li>Minikube Node 容器可以通过 <code>nvidia-smi</code> 识别 RTX
+4070。</li>
+<li>NVIDIA Device Plugin Pod 虽然能够启动，但初始化 NVML 失败。</li>
+</ul>
+<p>关键报错：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Failed to initialize NVML: Not Supported.</span><br><span class="line">nvml init failed: Not Supported</span><br><span class="line">No devices found. Waiting indefinitely.</span><br></pre></td></tr></table></figure>
+<p><strong>排查过程</strong></p>
+<p>逐层检查 GPU 设备和驱动库后，发现：</p>
+<ul>
+<li>WSL2：存在 <code>/dev/dxg</code>、<code>libdxcore.so</code> 和
+<code>libnvidia-ml.so.1</code>。</li>
+<li>Minikube Node：存在 <code>/dev/dxg</code>、<code>libdxcore.so</code>
+和 <code>libnvidia-ml.so.1</code>。</li>
+<li>Device Plugin Pod：能够看到 <code>/dev/dxg</code>，但缺少
+<code>libdxcore.so</code> 和 <code>libnvidia-ml.so.1</code>。</li>
+</ul>
+<p>Minikube Node 中的驱动库路径：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">/usr/lib/x86_64-linux-gnu/libdxcore.so</span><br><span class="line"></span><br><span class="line">/usr/lib/wsl/drivers/nvam.inf_amd64_6c98bb76a18a5f20/libnvidia-ml.so.1</span><br></pre></td></tr></table></figure>
+<p>虽然 GPU 设备 <code>/dev/dxg</code> 已经传递到
+Pod，但缺少相关驱动库仍然会导致 NVML 初始化失败。</p>
+<p><strong>解决方法</strong></p>
+<p>通过修改 NVIDIA Device Plugin 的 DaemonSet，增加两个 HostPath
+Volume，将 Minikube Node 中的驱动库挂载到 Device Plugin Pod。</p>
+<p>Windows CMD 中执行：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl patch daemonset nvidia-device-plugin-daemonset -n kube-system --<span class="built_in">type</span>=json -p &quot;[&#123;\&quot;op\&quot;:\&quot;add\&quot;,\&quot;<span class="built_in">path</span>\&quot;:\&quot;/spec/template/spec/volumes/-\&quot;,\&quot;value\&quot;:&#123;\&quot;name\&quot;:\&quot;wsl-dxcore\&quot;,\&quot;hostPath\&quot;:&#123;\&quot;<span class="built_in">path</span>\&quot;:\&quot;/usr/lib/x86_64-linux-gnu/libdxcore.so\&quot;,\&quot;<span class="built_in">type</span>\&quot;:\&quot;File\&quot;&#125;&#125;&#125;,&#123;\&quot;op\&quot;:\&quot;add\&quot;,\&quot;<span class="built_in">path</span>\&quot;:\&quot;/spec/template/spec/volumes/-\&quot;,\&quot;value\&quot;:&#123;\&quot;name\&quot;:\&quot;wsl-nvml\&quot;,\&quot;hostPath\&quot;:&#123;\&quot;<span class="built_in">path</span>\&quot;:\&quot;/usr/lib/wsl/drivers/nvam.inf_amd64_6c98bb76a18a5f20/libnvidia-ml.so.<span class="number">1</span>\&quot;,\&quot;<span class="built_in">type</span>\&quot;:\&quot;File\&quot;&#125;&#125;&#125;,&#123;\&quot;op\&quot;:\&quot;add\&quot;,\&quot;<span class="built_in">path</span>\&quot;:\&quot;/spec/template/spec/containers/<span class="number">0</span>/volumeMounts/-\&quot;,\&quot;value\&quot;:&#123;\&quot;name\&quot;:\&quot;wsl-dxcore\&quot;,\&quot;mountPath\&quot;:\&quot;/usr/lib/x86_64-linux-gnu/libdxcore.so\&quot;,\&quot;readOnly\&quot;:true&#125;&#125;,&#123;\&quot;op\&quot;:\&quot;add\&quot;,\&quot;<span class="built_in">path</span>\&quot;:\&quot;/spec/template/spec/containers/<span class="number">0</span>/volumeMounts/-\&quot;,\&quot;value\&quot;:&#123;\&quot;name\&quot;:\&quot;wsl-nvml\&quot;,\&quot;mountPath\&quot;:\&quot;/usr/lib/x86_64-linux-gnu/libnvidia-ml.so.<span class="number">1</span>\&quot;,\&quot;readOnly\&quot;:true&#125;&#125;]&quot;</span><br></pre></td></tr></table></figure>
+<p>等待 DaemonSet 更新：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl rollout status daemonset/nvidia-device-plugin-daemonset -n kube-system</span><br></pre></td></tr></table></figure>
+<p>注意：<code>nvam.inf_amd64_6c98bb76a18a5f20</code>
+是当前环境中的实际驱动目录名称。如果 WSL NVIDIA
+驱动版本发生变化，需要检查并替换为实际路径。</p>
+<p> </p>
+<p> </p>
+<h4 id="pod-gpu-访问问题">4.4.3 Pod GPU 访问问题</h4>
+<p>解决 Node GPU 资源注册问题后，还需要解决 Pod 内部无法使用 GPU
+的问题。</p>
+<p>这次问题的原因是 WSL2 环境下 NVIDIA Container Toolkit 的 CDI
+配置不完整，以及 NVIDIA Container Runtime 没有正确使用 CDI 模式。</p>
+<p><strong>一、故障原因</strong></p>
+<p><strong>1. CDI 配置遗漏 libdxcore.so</strong></p>
+<p>当前运行环境是 Windows + WSL2。</p>
+<p>WSL2 并不是直接向 Linux 容器提供传统的 <code>/dev/nvidia0</code>
+等设备，而是通过 <code>/dev/dxg</code> 和 Windows NVIDIA 驱动接口实现
+GPU 访问。</p>
+<p>其中：</p>
+<ul>
+<li><code>/dev/dxg</code>：WSL2 提供的 GPU 设备接口。</li>
+<li><code>libdxcore.so</code>：WSL2 的 DirectX Core 接口库。</li>
+<li><code>libcuda.so</code>：CUDA Driver API 库。</li>
+<li><code>libnvidia-ml.so</code>：NVML 管理库，<code>nvidia-smi</code>
+需要使用它。</li>
+</ul>
+<p>原来的 CDI 文件：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/var/run/cdi/nvidia.yaml</span><br></pre></td></tr></table></figure>
+<p>已经包含：</p>
+<ul>
+<li><code>/dev/dxg</code> 设备。</li>
+<li><code>libcuda.so</code>。</li>
+<li><code>libnvidia-ml.so</code>。</li>
+<li>其他 NVIDIA 驱动库。</li>
+</ul>
+<p>但遗漏了：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/usr/lib/x86_64-linux-gnu/libdxcore.so</span><br></pre></td></tr></table></figure>
+<p>因此，容器虽然能够看到 <code>/dev/dxg</code> 和部分 NVIDIA
+驱动库，却无法正常初始化 NVML 和 CUDA。</p>
+<p><strong>2. NVIDIA Container Runtime 使用了自动模式</strong></p>
+<p>配置文件：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/etc/nvidia-container-runtime/config.toml</span><br></pre></td></tr></table></figure>
+<p>原来的配置：</p>
+<figure class="highlight toml"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">mode</span> = <span class="string">&quot;auto&quot;</span></span><br></pre></td></tr></table></figure>
+<p>在当前 WSL2 + Minikube + Docker
+的嵌套容器环境中，自动模式没有正确走通 CDI 路径。</p>
+<p>因此，即使 Docker Engine 已经发现：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">cdi: nvidia.com/gpu=all</span><br></pre></td></tr></table></figure>
+<p>也不能保证 Kubernetes 创建的容器能够正确使用这份 CDI 配置。</p>
+<p><strong>二、具体修复方式</strong></p>
+<p><strong>1. 修改 CDI 文件</strong></p>
+<p>文件位置：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/var/run/cdi/nvidia.yaml</span><br></pre></td></tr></table></figure>
+<p>在 <code>containerEdits.mounts</code> 中增加：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="attr">hostPath:</span> <span class="string">/usr/lib/x86_64-linux-gnu/libdxcore.so</span></span><br><span class="line">  <span class="attr">containerPath:</span> <span class="string">/usr/lib/x86_64-linux-gnu/libdxcore.so</span></span><br><span class="line">  <span class="attr">options:</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">ro</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">nosuid</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">nodev</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">rbind</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">rprivate</span></span><br></pre></td></tr></table></figure>
+<p>同时，在 <code>update-ldcache</code> Hook 中增加扫描目录：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="string">--folder</span></span><br><span class="line"><span class="bullet">-</span> <span class="string">/usr/lib/x86_64-linux-gnu</span></span><br></pre></td></tr></table></figure>
+<p>原来的驱动库扫描目录保留：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="string">--folder</span></span><br><span class="line"><span class="bullet">-</span> <span class="string">/usr/lib/wsl/drivers/nvam.inf_amd64_6c98bb76a18a5f20</span></span><br></pre></td></tr></table></figure>
+<p>这样，容器创建时就会挂载
+<code>libdxcore.so</code>，并将对应目录加入动态链接器缓存更新范围。</p>
+<p><strong>2. 修改 NVIDIA Container Runtime 模式</strong></p>
+<p>文件位置：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/etc/nvidia-container-runtime/config.toml</span><br></pre></td></tr></table></figure>
+<p>将：</p>
+<figure class="highlight toml"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">mode</span> = <span class="string">&quot;auto&quot;</span></span><br></pre></td></tr></table></figure>
+<p>修改为：</p>
+<figure class="highlight toml"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">mode</span> = <span class="string">&quot;cdi&quot;</span></span><br></pre></td></tr></table></figure>
+<p>这一步让 NVIDIA Container Runtime 明确使用 CDI
+设备注入方式，而不是依赖自动模式判断。</p>
+<p><strong>三、最终验证结果</strong></p>
+<p>修复前：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">Failed to initialize NVML: N/A</span><br><span class="line"></span><br><span class="line">cuda available: False</span><br><span class="line">device count: 0</span><br></pre></td></tr></table></figure>
+<p>修复后，<code>nvidia-smi</code> 能够正常识别 GPU：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">GPU 0: NVIDIA GeForce RTX 4070 Laptop GPU</span><br></pre></td></tr></table></figure>
+<p>PyTorch 验证：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">torch: 2.11.0+cu130</span><br><span class="line">cuda available: True</span><br><span class="line">device count: 1</span><br><span class="line">device: NVIDIA GeForce RTX 4070 Laptop GPU</span><br></pre></td></tr></table></figure>
+<p>这证明 Kubernetes Pod 已经能够正常访问 GPU。</p>
+<p>以上修改属于当前 Windows + WSL2 + Docker Desktop + Minikube
+环境下的适配方案，并不是所有 Linux
+环境都需要执行的通用步骤。另外，<code>/var/run/cdi/nvidia.yaml</code>
+是运行时 CDI 配置文件，如果重新生成 CDI
+配置，手动修改的内容可能被覆盖。</p>
+<hr>
+<h3 id="安装-kserve">4.5 安装 KServe</h3>
+<p>完成 GPU 集群配置后，需要在 GPU 可用的集群中安装 KServe。</p>
+<p>先确认当前 Context：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">kubectl config current-context</span><br><span class="line">kubectl get nodes</span><br></pre></td></tr></table></figure>
+<p>确保当前使用的是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">minikube-gpu</span><br></pre></td></tr></table></figure>
+<p>如果还没有导出最新的集群配置，可以在 Windows CMD 中重新执行：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl config view --raw --flatten &gt; remote-cluster.yaml</span><br></pre></td></tr></table></figure>
+<p>然后在 WSL 中：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">export</span> KUBECONFIG=/mnt/d/2/remote-cluster.yaml</span><br><span class="line"></span><br><span class="line">kubectl config use-context minikube-gpu</span><br></pre></td></tr></table></figure>
+<p>安装 KServe v0.21.0：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">curl -fL <span class="string">&quot;https://github.com/kserve/kserve/releases/download/v0.21.0/kserve-standard-mode-full-install-with-manifests.sh&quot;</span> -o kserve-install.sh</span><br><span class="line"></span><br><span class="line">bash ./kserve-install.sh</span><br></pre></td></tr></table></figure>
+<p>这里使用的是 KServe Standard Mode 的完整安装脚本。</p>
+<p>安装脚本会向当前 kubectl Context 对应的 Kubernetes 集群创建 KServe
+相关资源，而不是安装到 Windows 或 WSL 本机。</p>
+<p>检查安装结果：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">kubectl get pods -n kserve</span><br><span class="line">kubectl get crd | grep serving.kserve.io</span><br></pre></td></tr></table></figure>
+<blockquote>
+<p>注意：如果之前在原来的 <code>minikube</code> 集群中安装过
+KServe，但现在使用的是另一个 <code>minikube-gpu</code> 集群。</p>
+<p>KServe 是按集群安装的，因此原集群中的 KServe
+不会自动出现在新集群中，需要重新安装。</p>
+</blockquote>
+<hr>
+<h3 id="安装-serving-runtime">4.6 安装 Serving Runtime</h3>
+<p>KServe 不会直接执行任意模型文件，需要通过模型运行时（Serving
+Runtime）加载模型并提供推理接口。</p>
+<p>例如：</p>
+<ul>
+<li><code>kserve-sklearnserver</code>：用于 Scikit-learn 模型。</li>
+<li><code>kserve-mlserver</code>：支持 Scikit-learn、XGBoost、MLflow
+等模型。</li>
+<li><code>kserve-huggingfaceserver</code>：用于 Hugging Face 模型。</li>
+<li><code>kserve-tritonserver</code>：用于通过 NVIDIA Triton
+部署模型。</li>
+<li><code>kserve-vllmserver</code>：用于通过 vLLM 部署大语言模型。</li>
+</ul>
+<p><code>ServingRuntime</code> 和 <code>ClusterServingRuntime</code> 是
+KServe 扩展 Kubernetes API 后提供的 CRD 资源类型，并不是 Kubernetes
+原生自带的资源。</p>
+<p>两者的区别主要是作用范围：</p>
+<ul>
+<li><code>ServingRuntime</code>：Namespace 级别的资源。</li>
+<li><code>ClusterServingRuntime</code>：集群级别的资源，可以被不同
+Namespace 中的推理服务引用。</li>
+</ul>
+<p><strong>检查 Runtime 是否存在</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">kubectl get servingruntimes -A</span><br><span class="line"></span><br><span class="line">kubectl get clusterservingruntimes</span><br></pre></td></tr></table></figure>
+<figure>
+<img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201083546830.png" alt="执行结果，not found">
+<figcaption aria-hidden="true">执行结果，not found</figcaption>
+</figure>
+<p>这里发现没有默认的 ClusterServingRuntime。</p>
+<p>原因是：KServe 核心组件和 CRD 已经安装，但默认的 Runtime
+配置资源还没有安装。</p>
+<p>KServe 官方提供了独立的 Runtime 配置 Helm Chart。对于当前使用的
+v0.21.0，可以通过 Helm 安装。</p>
+<p><strong>安装默认 Runtime</strong></p>
+<p>在 WSL 中执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">helm upgrade --install kserve-runtime-configs \</span><br><span class="line">  oci://ghcr.io/kserve/charts/kserve-runtime-configs \</span><br><span class="line">  --version v0.21.0 \</span><br><span class="line">  --namespace kserve \</span><br><span class="line">  --reuse-values \</span><br><span class="line">  --<span class="built_in">set</span> kserve.servingruntime.enabled=<span class="literal">true</span> \</span><br><span class="line">  --<span class="built_in">wait</span></span><br></pre></td></tr></table></figure>
+<p>这里将 Helm Release 安装在 <code>kserve</code> Namespace 中。</p>
+<p>需要注意，Helm Release 所属的 Namespace
+不代表它创建的所有资源都属于该
+Namespace。例如，<code>ClusterServingRuntime</code>
+本身是集群级别资源。</p>
+<p>检查：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get clusterservingruntimes</span><br></pre></td></tr></table></figure>
+<p>预期可以看到类似以下资源：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line">NAME                                 DISABLED   MODELTYPE     CONTAINERS</span><br><span class="line">kserve-autogluonserver                          autogluon     kserve-container</span><br><span class="line">kserve-huggingfaceserver                        huggingface   kserve-container</span><br><span class="line">kserve-huggingfaceserver-multinode              huggingface   kserve-container</span><br><span class="line">kserve-lgbserver                                lightgbm      kserve-container</span><br><span class="line">kserve-llm-sglang                               sglang        main</span><br><span class="line">kserve-mlserver                                 sklearn       kserve-container</span><br><span class="line">kserve-paddleserver                             paddle        kserve-container</span><br><span class="line">kserve-pmmlserver                               pmml          kserve-container</span><br><span class="line">kserve-predictiveserver                         sklearn       kserve-container</span><br><span class="line">kserve-sklearnserver                            sklearn       kserve-container</span><br><span class="line">kserve-tensorflow-serving                       tensorflow    kserve-container</span><br><span class="line">kserve-torchserve                               pytorch       kserve-container</span><br><span class="line">kserve-tritonserver                             tensorrt      kserve-container</span><br><span class="line">kserve-vllmserver                               vLLM          kserve-container</span><br><span class="line">kserve-xgbserver                                xgboost       kserve-container</span><br></pre></td></tr></table></figure>
+<hr>
+<h3 id="配置-vllm-runtime">4.7 配置 vLLM Runtime</h3>
+<p>本次部署使用 vLLM，因此需要查看对应的 ClusterServingRuntime
+配置。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get clusterservingruntime kserve-vllmserver -o yaml</span><br></pre></td></tr></table></figure>
+<p>其中比较重要的配置如下：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">apiVersion:</span> <span class="string">serving.kserve.io/v1alpha1</span></span><br><span class="line"><span class="attr">kind:</span> <span class="string">ClusterServingRuntime</span></span><br><span class="line"><span class="attr">metadata:</span></span><br><span class="line">  <span class="attr">name:</span> <span class="string">kserve-vllmserver</span></span><br><span class="line"><span class="attr">spec:</span></span><br><span class="line">  <span class="attr">annotations:</span></span><br><span class="line">    <span class="attr">prometheus.kserve.io/path:</span> <span class="string">/metrics</span></span><br><span class="line">    <span class="attr">prometheus.kserve.io/port:</span> <span class="string">&quot;8080&quot;</span></span><br><span class="line">  <span class="attr">containers:</span></span><br><span class="line">    <span class="bullet">-</span> <span class="attr">args:</span></span><br><span class="line">        <span class="bullet">-</span> <span class="string">--port=8080</span></span><br><span class="line">        <span class="bullet">-</span> <span class="string">--model=/mnt/models</span></span><br><span class="line">        <span class="bullet">-</span> <span class="string">--served-model-name=&#123;&#123;.Name&#125;&#125;</span></span><br><span class="line">      <span class="attr">command:</span></span><br><span class="line">        <span class="bullet">-</span> <span class="string">python</span></span><br><span class="line">        <span class="bullet">-</span> <span class="string">-m</span></span><br><span class="line">        <span class="bullet">-</span> <span class="string">vllm.entrypoints.openai.api_server</span></span><br><span class="line">      <span class="attr">env:</span></span><br><span class="line">        <span class="bullet">-</span> <span class="attr">name:</span> <span class="string">LMCACHE_USE_EXPERIMENTAL</span></span><br><span class="line">          <span class="attr">value:</span> <span class="string">&quot;True&quot;</span></span><br><span class="line">        <span class="bullet">-</span> <span class="attr">name:</span> <span class="string">HF_HOME</span></span><br><span class="line">          <span class="attr">value:</span> <span class="string">/tmp</span></span><br><span class="line">        <span class="bullet">-</span> <span class="attr">name:</span> <span class="string">VLLM_CONFIG_ROOT</span></span><br><span class="line">          <span class="attr">value:</span> <span class="string">/tmp</span></span><br><span class="line">        <span class="bullet">-</span> <span class="attr">name:</span> <span class="string">VLLM_WORKER_MULTIPROC_METHOD</span></span><br><span class="line">          <span class="attr">value:</span> <span class="string">spawn</span></span><br><span class="line">      <span class="attr">image:</span> <span class="string">vllm/vllm-openai:latest</span></span><br><span class="line">      <span class="attr">imagePullPolicy:</span> <span class="string">IfNotPresent</span></span><br><span class="line">      <span class="attr">name:</span> <span class="string">kserve-container</span></span><br><span class="line">      <span class="attr">resources:</span></span><br><span class="line">        <span class="attr">limits:</span></span><br><span class="line">          <span class="attr">cpu:</span> <span class="string">&quot;1&quot;</span></span><br><span class="line">          <span class="attr">memory:</span> <span class="string">2Gi</span></span><br><span class="line">        <span class="attr">requests:</span></span><br><span class="line">          <span class="attr">cpu:</span> <span class="string">&quot;1&quot;</span></span><br><span class="line">          <span class="attr">memory:</span> <span class="string">2Gi</span></span><br><span class="line">  <span class="attr">supportedModelFormats:</span></span><br><span class="line">    <span class="bullet">-</span> <span class="attr">autoSelect:</span> <span class="literal">true</span></span><br><span class="line">      <span class="attr">name:</span> <span class="string">vLLM</span></span><br><span class="line">      <span class="attr">priority:</span> <span class="number">1</span></span><br><span class="line">      <span class="attr">version:</span> <span class="string">&quot;1&quot;</span></span><br></pre></td></tr></table></figure>
+<p><strong>vLLM 启动命令</strong></p>
+<p><code>command</code> 和 <code>args</code> 组合起来，相当于执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">python -m vllm.entrypoints.openai.api_server \</span><br><span class="line">  --port=8080 \</span><br><span class="line">  --model=/mnt/models \</span><br><span class="line">  --served-model-name=&lt;InferenceService名称&gt;</span><br></pre></td></tr></table></figure>
+<p>其中：</p>
+<ul>
+<li><code>--port=8080</code>：vLLM 服务监听的端口。</li>
+<li><code>--model=/mnt/models</code>：模型文件在容器内部的路径。</li>
+<li><code>--served-model-name=&#123;&#123;.Name&#125;&#125;</code>：使用
+InferenceService 的名称作为模型服务名称。</li>
+</ul>
+<p>这里的 <code>/mnt/models</code> 是容器内部路径，后续需要通过 KServe
+的模型存储配置，将模型文件提供到这个位置。</p>
+<p>启动命令截图：</p>
+<p><img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201084650839.png" alt="启动命令" style="zoom:80%;"></p>
+<p><strong>GPU 资源配置</strong></p>
+<p>原始 Runtime 配置中：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">resources:</span></span><br><span class="line">  <span class="attr">limits:</span></span><br><span class="line">    <span class="attr">cpu:</span> <span class="string">&quot;1&quot;</span></span><br><span class="line">    <span class="attr">memory:</span> <span class="string">2Gi</span></span><br><span class="line">  <span class="attr">requests:</span></span><br><span class="line">    <span class="attr">cpu:</span> <span class="string">&quot;1&quot;</span></span><br><span class="line">    <span class="attr">memory:</span> <span class="string">2Gi</span></span><br></pre></td></tr></table></figure>
+<p>这里没有申请 GPU：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">nvidia.com/gpu:</span> <span class="string">&quot;1&quot;</span></span><br></pre></td></tr></table></figure>
+<p>不过不一定需要修改 Runtime 的资源配置。可以在创建 InferenceService
+时，为具体的模型容器指定 GPU 资源。</p>
+<p>也就是说：</p>
+<ul>
+<li>Runtime：定义通用的 vLLM 容器运行方式。</li>
+<li>InferenceService：定义具体模型需要多少 CPU、内存和 GPU。</li>
+</ul>
+<blockquote>
+<p><strong>关于 Kubernetes YAML 配置</strong></p>
+<p>Kubernetes 通过 API Server
+接收资源声明，并根据声明创建或更新相应资源。</p>
+<ul>
+<li>Resource：Kubernetes 中的资源对象。</li>
+<li>Manifest：描述资源配置的清单。</li>
+<li>YAML：Manifest 常用的文件格式。</li>
+</ul>
+<p>Kubernetes 也支持 JSON 格式的资源清单，并不是只能使用 YAML。</p>
+</blockquote>
+<hr>
+<h3 id="准备模型存储">4.8 准备模型存储</h3>
+<p>接下来需要将 Qwen3.5-4B 模型文件提供给 vLLM 容器。</p>
+<p>本次使用 Minikube 的 <code>mount</code>、Kubernetes PV 和 PVC
+来实现模型文件的存储和挂载。</p>
+<h4 id="minikube-mount">4.8.1 minikube mount</h4>
+<blockquote>
+<p>这里是我第一次尝试的使用，用windows下的模型目录。后面会改的。</p>
+</blockquote>
+<p>在 Windows 终端执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">minikube -p minikube-gpu mount <span class="string">&quot;F:\code\python\DPO\Qwen3.5-4B-W4A16-GPTQ_2:/mnt/models&quot;</span></span><br></pre></td></tr></table></figure>
+<p>作用是将 Windows F 盘中的模型目录<strong>映射到 Minikube Node 的
+<code>/mnt/models</code></strong>。</p>
+<p>需要注意：</p>
+<ul>
+<li><code>minikube mount</code> 负责将外部目录挂载到 Node
+文件系统。</li>
+<li>它本身并没有创建 Kubernetes 存储资源。</li>
+<li>该命令需要保持运行，挂载才会持续有效。</li>
+</ul>
+<p>后续还需要创建 PV 和 PVC，Kubernetes
+才能通过存储资源管理和引用这块目录。</p>
+<h4 id="创建-pv">4.8.2 创建 PV</h4>
+<p>PV（PersistentVolume，持久卷）是 Kubernetes
+中的独立资源，用于<strong>声明集群中可供应用使用的存储</strong>。</p>
+<p>创建 <code>model-pv-pvc.yaml</code>：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">apiVersion:</span> <span class="string">v1</span></span><br><span class="line"><span class="attr">kind:</span> <span class="string">PersistentVolume</span></span><br><span class="line"><span class="attr">metadata:</span></span><br><span class="line">  <span class="attr">name:</span> <span class="string">qwen35-model-pv</span></span><br><span class="line"><span class="attr">spec:</span></span><br><span class="line">  <span class="attr">capacity:</span></span><br><span class="line">    <span class="attr">storage:</span> <span class="string">5Gi</span></span><br><span class="line">  <span class="attr">accessModes:</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">ReadWriteOnce</span></span><br><span class="line">  <span class="attr">persistentVolumeReclaimPolicy:</span> <span class="string">Retain</span></span><br><span class="line">  <span class="attr">storageClassName:</span> <span class="string">manual</span></span><br><span class="line">  <span class="attr">hostPath:</span></span><br><span class="line">    <span class="attr">path:</span> <span class="string">/mnt/models</span></span><br><span class="line">    <span class="attr">type:</span> <span class="string">Directory</span></span><br></pre></td></tr></table></figure>
+<p>配置说明：</p>
+<ul>
+<li><code>apiVersion: v1</code>：指定 Kubernetes API 版本。</li>
+<li><code>kind: PersistentVolume</code>：指定资源类型为 PV。</li>
+<li><code>metadata.name</code>：PV 的名称。</li>
+<li><code>capacity.storage: 5Gi</code>：声明存储容量为
+5Gi，不代表实际文件系统配额。</li>
+<li><code>accessModes: ReadWriteOnce</code>：允许单个 Node
+以读写方式挂载。</li>
+<li><code>persistentVolumeReclaimPolicy: Retain</code>：PVC
+释放后保留底层存储，不自动删除数据。</li>
+<li><code>storageClassName: manual</code>：指定 StorageClass，供 PVC
+匹配。</li>
+<li><code>hostPath.path: /mnt/models</code>：<strong>指定 Node
+上的实际存储目录。</strong></li>
+<li><code>type: Directory</code>：要求该路径是一个已经存在的目录。</li>
+</ul>
+<p>这里使用的是 <code>hostPath</code>，它直接引用 Kubernetes Node
+本地的目录，适合当前单节点 Minikube
+测试环境，不适合直接用于生产环境中的多节点存储。</p>
+<h4 id="创建-pvc">4.8.3 创建 PVC</h4>
+<p>PVC（PersistentVolumeClaim，持久卷申请）也是 Kubernetes
+中的独立资源。</p>
+<p>它告诉
+Kubernetes：<strong>某个应用需要一块符合条件的存储空间。</strong></p>
+<p>创建 PVC：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">apiVersion:</span> <span class="string">v1</span></span><br><span class="line"><span class="attr">kind:</span> <span class="string">PersistentVolumeClaim</span></span><br><span class="line"><span class="attr">metadata:</span></span><br><span class="line">  <span class="attr">name:</span> <span class="string">qwen35-model-pvc</span></span><br><span class="line">  <span class="attr">namespace:</span> <span class="string">default</span></span><br><span class="line"><span class="attr">spec:</span></span><br><span class="line">  <span class="attr">accessModes:</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">ReadWriteOnce</span></span><br><span class="line">  <span class="attr">storageClassName:</span> <span class="string">manual</span></span><br><span class="line">  <span class="attr">resources:</span></span><br><span class="line">    <span class="attr">requests:</span></span><br><span class="line">      <span class="attr">storage:</span> <span class="string">5Gi</span></span><br></pre></td></tr></table></figure>
+<p>配置说明：</p>
+<ul>
+<li><code>apiVersion: v1</code>：指定 Kubernetes API 版本。</li>
+<li><code>kind: PersistentVolumeClaim</code>：指定资源类型为 PVC。</li>
+<li><code>metadata.name</code>：PVC 的名称。</li>
+<li><code>namespace: default</code>：PVC 所属命名空间。</li>
+<li><code>accessModes: ReadWriteOnce</code>：申请的存储访问模式。</li>
+<li><code>storageClassName: manual</code>：要求匹配 <code>manual</code>
+类型的 PV。</li>
+<li><code>resources.requests.storage: 5Gi</code>：申请 5Gi
+的存储容量。</li>
+</ul>
+<p>PVC 中没有直接指定要使用哪个 PV 的名称。</p>
+<p>这是因为 Kubernetes 默认通过条件匹配
+PV，而不是通过名称指定目标对象。</p>
+<p>它表达的意思是：</p>
+<p><strong>需要一个 StorageClass 为 <code>manual</code>、容量至少为
+5Gi、访问模式为 <code>ReadWriteOnce</code> 的 PV。</strong></p>
+<p>Kubernetes 会在集群中寻找符合条件的 PV，并将 PV 与 PVC 绑定。</p>
+<p>如果想明确指定 PV，也可以使用 <code>volumeName</code>：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">spec:</span></span><br><span class="line">  <span class="attr">volumeName:</span> <span class="string">qwen35-model-pv</span></span><br></pre></td></tr></table></figure>
+<h4 id="应用-pv-和-pvc">4.8.4 应用 PV 和 PVC</h4>
+<p>将 PV 和 PVC 配置保存到 <code>model-pv-pvc.yaml</code> 后执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl apply -f model-pv-pvc.yaml</span><br></pre></td></tr></table></figure>
+<p>检查绑定状态：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get pv,pvc</span><br></pre></td></tr></table></figure>
+<p>正常情况下，PV 和 PVC 的状态应该为 <code>Bound</code>。</p>
+<h4 id="三者的关系">4.8.5 三者的关系</h4>
+<p><img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201085627810.png" style="zoom:80%;"></p>
+<p>它们之间的关系：</p>
+<ul>
+<li><code>minikube mount</code>：把宿主机目录提供给 Minikube Node。</li>
+<li>PV：声明 Kubernetes 可以使用的存储。</li>
+<li>PVC：申请存储，并与符合条件的 PV 绑定。</li>
+<li>Pod Volume：将申请到的存储提供给 Pod 内的容器使用。</li>
+</ul>
+<p>最终，KServe 通过 PVC 获取模型文件，并将模型文件提供给 vLLM
+容器。</p>
+<hr>
+<h3 id="配置-vllm-启动参数">4.9 配置 vLLM 启动参数</h3>
+<p>在本地单独运行模型时，使用的 vLLM 命令如下：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">vllm serve /mnt/f/code/python/DPO/Qwen3.5-4B-W4A16-GPTQ \</span><br><span class="line">  --quantization compressed-tensors \</span><br><span class="line">  --max-model-len 512 \</span><br><span class="line">  --max-num-seqs 1 \</span><br><span class="line">  --gpu-memory-utilization 0.8 \</span><br><span class="line">  --trust-remote-code \</span><br><span class="line">  --language-model-only \</span><br><span class="line">  --enforce-eager</span><br></pre></td></tr></table></figure>
+<p>当前部署使用的是 LLM Compressor 生成的
+<code>compressed-tensors</code> W4A16 GPTQ
+模型，因此需要将对应的量化和推理参数加入 KServe 的 vLLM Runtime。</p>
+<p>可以将 Runtime 配置另存为
+<code>kserve-vllmserver.yaml</code>，修改容器启动参数：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">containers:</span></span><br><span class="line">  <span class="bullet">-</span> <span class="attr">args:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--port=8080</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--served-model-name=&#123;&#123;.Name&#125;&#125;</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--model=/mnt/models</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--quantization=compressed-tensors</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--max-model-len=512</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--max-num-seqs=1</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--gpu-memory-utilization=0.8</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--trust-remote-code</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--language-model-only</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">--enforce-eager</span></span><br></pre></td></tr></table></figure>
+<p>另外，原始 Runtime 使用的是：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">image:</span> <span class="string">vllm/vllm-openai:latest</span></span><br></pre></td></tr></table></figure>
+<p>本次实际使用并测试的是：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">image:</span> <span class="string">vllm/vllm-openai:v0.21.0</span></span><br></pre></td></tr></table></figure>
+<p>建议固定使用经过验证的镜像版本，避免 <code>latest</code>
+更新后引入版本兼容问题。</p>
+<p><strong>应用修改</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl apply -f kserve-vllmserver.yaml</span><br></pre></td></tr></table></figure>
+<p>检查：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get clusterservingruntime kserve-vllmserver -o yaml</span><br></pre></td></tr></table></figure>
+<p>这里需要注意 Kubernetes 资源的名称：</p>
+<ul>
+<li>如果 <code>metadata.name</code> 仍然是
+<code>kserve-vllmserver</code>，那么 <code>kubectl apply</code>
+会覆盖原有资源。</li>
+<li>如果将 <code>metadata.name</code> 修改为
+<code>kserve-vllmserver-qwen35</code>，则会创建一个新的
+ClusterServingRuntime，不会覆盖原来的资源。</li>
+</ul>
+<p>如果创建了新的 Runtime，后续 InferenceService 中的
+<code>runtime</code> 字段也需要填写新的名称。</p>
+<hr>
+<h3 id="创建-inferenceservice">4.10 创建 InferenceService</h3>
+<p>InferenceService（简称 ISVC）是 KServe
+提供的自定义资源（CRD），用于声明和管理一个模型推理服务。</p>
+<p>简单来说，InferenceService 告诉 KServe：</p>
+<ul>
+<li>要部署哪个模型。</li>
+<li>模型文件在哪里。</li>
+<li>使用什么 Runtime。</li>
+<li>需要多少 CPU、内存和 GPU。</li>
+</ul>
+<p>创建 <code>qwen35-isvc.yaml</code>：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">apiVersion:</span> <span class="string">serving.kserve.io/v1beta1</span></span><br><span class="line"><span class="attr">kind:</span> <span class="string">InferenceService</span></span><br><span class="line"><span class="attr">metadata:</span></span><br><span class="line">  <span class="attr">name:</span> <span class="string">qwen35-vllm</span></span><br><span class="line">  <span class="attr">namespace:</span> <span class="string">default</span></span><br><span class="line"><span class="attr">spec:</span></span><br><span class="line">  <span class="attr">predictor:</span></span><br><span class="line">    <span class="attr">model:</span></span><br><span class="line">      <span class="attr">modelFormat:</span></span><br><span class="line">        <span class="attr">name:</span> <span class="string">vLLM</span></span><br><span class="line">      <span class="attr">runtime:</span> <span class="string">kserve-vllmserver</span></span><br><span class="line">      <span class="attr">storageUri:</span> <span class="string">&quot;pvc://qwen35-model-pvc/&quot;</span></span><br><span class="line">      <span class="attr">resources:</span></span><br><span class="line">        <span class="attr">requests:</span></span><br><span class="line">          <span class="attr">cpu:</span> <span class="string">&quot;1&quot;</span></span><br><span class="line">          <span class="attr">memory:</span> <span class="string">6Gi</span></span><br><span class="line">          <span class="attr">nvidia.com/gpu:</span> <span class="string">&quot;1&quot;</span></span><br><span class="line">        <span class="attr">limits:</span></span><br><span class="line">          <span class="attr">cpu:</span> <span class="string">&quot;2&quot;</span></span><br><span class="line">          <span class="attr">memory:</span> <span class="string">8Gi</span></span><br><span class="line">          <span class="attr">nvidia.com/gpu:</span> <span class="string">&quot;1&quot;</span></span><br></pre></td></tr></table></figure>
+<p>配置说明：</p>
+<ul>
+<li><code>metadata.name</code>：推理服务的名称，这里是
+<code>qwen35-vllm</code>。</li>
+<li><code>metadata.namespace</code>：推理服务所属的 Namespace，这里是
+<code>default</code>。</li>
+<li><code>modelFormat.name</code>：<strong>模型服务格式</strong>，需要与
+Runtime 中的 <code>supportedModelFormats.name</code> 对应，这里是
+<code>vLLM</code>。</li>
+<li><code>runtime</code>：指定使用哪个 ServingRuntime 或
+<strong>ClusterServingRuntime</strong>，这里是
+<code>kserve-vllmserver</code>。</li>
+<li><code>storageUri</code>：<strong>模型文件的存储位置，这里引用之前创建的
+PVC。</strong></li>
+<li><code>resources</code>：<strong>模型服务运行所需的计算资源，包括
+CPU、内存和 GPU。</strong></li>
+</ul>
+<p>其中：</p>
+<ul>
+<li><code>storageUri: pvc://qwen35-model-pvc/</code>：告诉 KServe
+从哪里获取模型文件。</li>
+<li><code>nvidia.com/gpu: "1"</code>：申请一张 NVIDIA GPU。</li>
+<li><code>memory: 6Gi / 8Gi</code>：分别表示容器内存请求值和上限。</li>
+</ul>
+<p>这里的 GPU 资源申请放在 InferenceService 中，而不是必须修改
+ClusterServingRuntime。</p>
+<p><strong>storageUri 和 --model 的区别</strong></p>
+<p>InferenceService 中：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">storageUri:</span> <span class="string">&quot;pvc://qwen35-model-pvc/&quot;</span></span><br></pre></td></tr></table></figure>
+<p>负责告诉 KServe 模型文件存储在哪里。</p>
+<p>Runtime 中：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="string">--model=/mnt/models</span></span><br></pre></td></tr></table></figure>
+<p>负责告诉 vLLM 到pod 容器内部哪个路径加载模型。</p>
+<blockquote>
+<p>KServe 根据 <code>storageUri</code> 指定的 PVC
+获取模型文件。当前配置中，PVC 对应的 PV 指向 Node 的
+<code>/mnt/models</code> 目录。</p>
+<p>KServe 默认将 PVC 中的模型文件挂载到推理 Pod 容器内的
+<code>/mnt/models</code>，Runtime 中的 <code>--model=/mnt/models</code>
+则让 vLLM 从该目录读取模型。</p>
+<p>因此，Runtime 通常只需要修改 <code>args</code>，设置 vLLM
+所需的全局参数（如量化方式、最大上下文长度、GPU
+显存利用率等），其他配置一般不需要修改。</p>
+</blockquote>
+<p> </p>
+<p> </p>
+<p><strong>为什么 KServe 要将 Runtime 和 InferenceService
+分开？</strong></p>
+<p>主要是为了复用、解耦和统一管理。</p>
+<p>通用的 vLLM 启动配置放在一个 Runtime 中：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">ClusterServingRuntime</span><br><span class="line">    kserve-vllmserver</span><br><span class="line">        ├── vLLM 镜像</span><br><span class="line">        ├── Python 启动命令</span><br><span class="line">        ├── 服务端口</span><br><span class="line">        ├── 环境变量</span><br><span class="line">        └── 通用启动配置</span><br></pre></td></tr></table></figure>
+<p>多个 InferenceService 可以引用同一个 Runtime：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">InferenceService</span><br><span class="line">    ├── qwen35-vllm</span><br><span class="line">    │       └── runtime: kserve-vllmserver</span><br><span class="line">    │</span><br><span class="line">    ├── qwen25-vllm</span><br><span class="line">    │       └── runtime: kserve-vllmserver</span><br><span class="line">    │</span><br><span class="line">    └── llama-vllm</span><br><span class="line">            └── runtime: kserve-vllmserver</span><br></pre></td></tr></table></figure>
+<p>每个 InferenceService 只需要描述自己的模型、存储位置和资源需求。</p>
+<p>Runtime 提供通用的运行模板，InferenceService
+提供具体模型的配置。KServe Controller 根据两者生成实际的 Kubernetes
+工作负载配置。</p>
+<p><strong>开始部署</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl apply -f qwen35-isvc.yaml</span><br></pre></td></tr></table></figure>
+<p>该命令向 Kubernetes <strong>提交创建 InferenceService
+的请求，从而触发 KServe 开始部署模型服务</strong>。</p>
+<p>整个过程可以理解为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line">kubectl apply</span><br><span class="line">      ↓</span><br><span class="line">创建 InferenceService</span><br><span class="line">      ↓</span><br><span class="line">KServe Controller 监听到资源变化</span><br><span class="line">      ↓</span><br><span class="line">创建 Predictor 等底层资源</span><br><span class="line">      ↓</span><br><span class="line">Kubernetes 创建并调度 Pod</span><br><span class="line">      ↓</span><br><span class="line">Pod 启动 vLLM Container</span><br><span class="line">      ↓</span><br><span class="line">vLLM 加载 Qwen3.5-4B 模型</span><br><span class="line">      ↓</span><br><span class="line">模型服务就绪（READY=True）</span><br></pre></td></tr></table></figure>
+<p>检查 InferenceService：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get isvc</span><br></pre></td></tr></table></figure>
+<p>查看详细状态：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl describe isvc qwen35-vllm</span><br></pre></td></tr></table></figure>
+<p>查看 Pod：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get pods -o wide</span><br></pre></td></tr></table></figure>
+<p>例如：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">NAME                                     READY   STATUS</span><br><span class="line">qwen35-vllm-predictor-85ccb57d48-7z27q   0/1     ContainerCreating</span><br></pre></td></tr></table></figure>
+<p>如果 Pod 长时间没有启动，可以使用：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl describe pod qwen35-vllm-predictor-85ccb57d48-7z27q</span><br></pre></td></tr></table></figure>
+<p>重点查看最后的 <code>Events</code>，判断是镜像拉取、存储挂载、GPU
+调度还是其他问题。</p>
+<hr>
+<h3 id="拉取-vllm-镜像">4.11 拉取 vLLM 镜像</h3>
+<p>由于 vLLM 镜像比较大，直接等待 Kubernetes
+自动拉取可能需要较长时间，而且不方便观察下载进度。</p>
+<p>因此，可以<strong>提前在 Minikube Node 内部的 Docker Engine
+中拉取镜像</strong>。</p>
+<p>进入 Minikube Node：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker exec -it minikube-gpu sh</span><br></pre></td></tr></table></figure>
+<p>进入后执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker pull vllm/vllm-openai:v0.21.0</span><br></pre></td></tr></table></figure>
+<p>也可以直接在 Windows CMD 中执行：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker exec minikube-gpu docker pull vllm/vllm-openai:v0.<span class="number">21</span>.<span class="number">0</span></span><br></pre></td></tr></table></figure>
+<p>镜像拉取截图：</p>
+<figure>
+<img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201090243900.png" alt="镜像拉取图">
+<figcaption aria-hidden="true">镜像拉取图</figcaption>
+</figure>
+<p>本次拉取过程中，几个较大的 Layer：</p>
+<ul>
+<li><code>e64439bcf9a8</code>：1.728 GB。</li>
+<li><code>7fdb1261272c</code>：3.553 GB。</li>
+<li><code>872763e635d2</code>：2.078 GB。</li>
+</ul>
+<p>这三个 Layer 合计约 7.36 GB，还不包括其他 Layer。</p>
+<p>主要原因是 <code>vllm/vllm-openai:v0.21.0</code> 不只是包含 vLLM
+Python 代码，还包含完整的推理运行环境：</p>
+<ul>
+<li>CUDA 相关运行库。</li>
+<li>PyTorch 深度学习框架。</li>
+<li>vLLM 推理引擎。</li>
+<li>Triton、FlashAttention 等 GPU 计算相关组件。</li>
+<li>Python 运行环境及其他依赖库。</li>
+</ul>
+<p>这些深度学习框架和 GPU 计算依赖本身就比较大。</p>
+<p><strong>镜像存储位置</strong></p>
+<p>由于 Minikube 使用 Docker Driver 和 Docker Container
+Runtime，镜像存储在 Minikube Node 内部的 Docker Engine 中。</p>
+<p>在当前环境下，这些数据最终会占用 <strong>Docker Desktop
+管理的虚拟磁盘空间( docker_data.vhdx )</strong>。具体物理存储位置取决于
+Docker Desktop 的数据目录配置。</p>
+<p><strong>镜像拉取完成后</strong></p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker exec minikube-gpu docker pull vllm/vllm-openai:v0.<span class="number">21</span>.<span class="number">0</span></span><br></pre></td></tr></table></figure>
+<p>如果已经存在对应版本，Docker 会显示类似：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Status: Image is up to date for vllm/vllm-openai:v0.21.0</span><br></pre></td></tr></table></figure>
+<p> </p>
+<p> </p>
+<p><strong>删除 Pod 和删除 InferenceService 的区别</strong></p>
+<p>如果执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl delete pod &lt;pod-name&gt;</span><br></pre></td></tr></table></figure>
+<p>只是删除当前 Pod。</p>
+<p>由于 Pod 由 Deployment 等控制器管理，Kubernetes 发现 Pod
+数量不足后，会自动创建新的 Pod。</p>
+<p>因此，<strong>单独删除 Pod 并不能停止模型部署</strong>。</p>
+<p>如果要删除整个模型推理服务，应执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl delete inferenceservice qwen35-vllm</span><br></pre></td></tr></table></figure>
+<p>KServe 会根据资源管理关系清理关联的 Predictor 工作负载。</p>
+<p>检查：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get pods</span><br></pre></td></tr></table></figure>
+<p>如果显示 <code>Terminating</code>，说明仍在清理；直到 Pod
+消失才算完成。</p>
+<hr>
+<h3 id="模型文件迁移到-minikube-node">4.12 模型文件迁移到 Minikube
+Node</h3>
+<p>KServe 通过 PV/PVC 使用模型文件。在当前配置中，PV 的
+<code>hostPath.path</code> 指向 Minikube Node 容器内的
+<code>/mnt/models</code>，因此需要先将 WSL 中的模型文件提供到 Node
+的这个目录。</p>
+<p>有两种方式：使用 Minikube 的目录挂载功能，或者直接通过
+<code>docker cp</code> 复制文件。</p>
+<p><strong>方式一：使用 Minikube mount 挂载目录</strong></p>
+<p>Minikube 提供了 <code>minikube mount</code>
+命令，可以将宿主机目录挂载到已经运行的 Minikube Node
+中，不需要重新创建集群。</p>
+<p>在 WSL Ubuntu 中执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">minikube -p minikube-gpu mount \</span><br><span class="line">  <span class="string">&quot;/home/admin2/models/Qwen3_5-4B-W4A16-GPTQ-gptq-4b-Int4:/mnt/models&quot;</span></span><br></pre></td></tr></table></figure>
+<p>其中：</p>
+<ul>
+<li><code>-p minikube-gpu</code>：指定要操作的 Minikube Profile。</li>
+<li>冒号前是 WSL 中的模型目录。</li>
+<li>冒号后是 Minikube Node 中的挂载目录 <code>/mnt/models</code>。</li>
+</ul>
+<p>执行后，WSL 中的模型文件就可以通过 Minikube Node 的
+<code>/mnt/models</code> 访问。</p>
+<blockquote>
+<p><strong>注意：</strong></p>
+<ul>
+<li><strong>Windows 文件系统</strong>：从 Windows 目录挂载到 Minikube
+Node，需要经过 Windows 与 Linux
+之间的文件共享机制，可能存在性能和兼容性问题，尤其是在访问大量模型文件时。</li>
+<li><strong>WSL ext4 文件系统</strong>：模型文件存放在 WSL Ubuntu 的
+ext4 文件系统中时，可以直接使用 <code>minikube mount</code> 挂载到
+Node。文件访问仍然处于 Linux 文件系统环境中，不需要经过 Windows
+文件系统共享，因此不存在上述问题。</li>
+</ul>
+</blockquote>
+<p><strong>方式二：docker cp</strong></p>
+<p>由于当前 Minikube Node 已经创建，这里采用
+<code>docker cp</code>，将模型文件从 WSL 复制到 Node 容器的
+<code>/mnt/models</code>。</p>
+<p>在 Windows CMD 中执行：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker cp &quot;\\wsl.localhost\Ubuntu-<span class="number">22</span>.<span class="number">04</span>\home\admin2\models\Qwen3_5-<span class="number">4</span>B-W4A16-GPTQ-gptq-<span class="number">4</span>b-Int4\.&quot; minikube-gpu:/mnt/models/</span><br></pre></td></tr></table></figure>
+<p>（这里是wsl下的一个模型路径，我很久前把他从windows复制到wsl下了。执行命令后，直接从wsl的文件夹复制到
+node节点内）</p>
+<p>检查文件是否复制成功：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker exec minikube-gpu ls -lah /mnt/models</span><br></pre></td></tr></table></figure>
+<p>复制完成后，PV 的 <code>hostPath.path: /mnt/models</code> 就可以指向
+Node 中的模型目录。（记得把之前mount
+挂载的windows下的目录关掉，ctrl+c即可）</p>
+<p> </p>
+<p> </p>
+<h3 id="vllm-日志查看">4.13 vLLM 日志查看</h3>
+<p>部署完成后，可以通过 <code>kubectl logs</code> 查看 vLLM
+的运行输出，包括模型加载进度、GPU
+初始化信息、服务启动状态以及推理请求相关日志。</p>
+<p>在 Windows CMD 中执行：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl logs qwen35-vllm-predictor-<span class="number">6</span>bf44ccd7-<span class="number">2</span>qd2x --tail=<span class="number">100</span></span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>--tail=100</code>：显示最后 100 行日志。</li>
+<li>添加 <code>-f</code> 参数可以持续查看实时日志。</li>
+</ul>
+<figure>
+<img src="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/image-20261201090408725-1796095032652-1.png" alt="vLLM日志">
+<figcaption aria-hidden="true">vLLM日志</figcaption>
+</figure>
+<hr>
+<h3 id="访问模型推理服务">4.14 访问模型推理服务</h3>
+<p>模型部署完成后，需要找到 KServe 创建的
+Service，并将请求转发到本机。</p>
+<p><strong>查看 Service</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl get svc qwen35-vllm-predictor</span><br></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">NAME                    TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)</span><br><span class="line">qwen35-vllm-predictor   ClusterIP   10.98.33.251   &lt;none&gt;        80/TCP</span><br></pre></td></tr></table></figure>
+<p>查看详细配置：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl describe svc qwen35-vllm-predictor</span><br></pre></td></tr></table></figure>
+<p>其中：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Port:       80/TCP</span><br><span class="line">TargetPort: 8080/TCP</span><br><span class="line">Endpoints:  10.244.0.27:8080</span><br></pre></td></tr></table></figure>
+<p>这里需要区分 Service 端口和容器端口：</p>
+<ul>
+<li><code>Port: 80</code>：Kubernetes Service 对外提供的端口。</li>
+<li><code>TargetPort: 8080</code>：Service 将请求转发到 Pod 的 8080
+端口。</li>
+<li><code>Endpoints</code>：实际提供服务的 Pod IP 和端口。</li>
+</ul>
+<p>因此，实际请求路径是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Service:80 → Pod:8080（vLLM）</span><br></pre></td></tr></table></figure>
+<p>这里的 8080 是 Pod 容器端口，不是 NodePort。当前 Service 类型是
+<code>ClusterIP</code>，默认只能在集群内部访问。</p>
+<p><strong>使用 port-forward 转发到本机</strong></p>
+<p>执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubectl port-forward svc/qwen35-vllm-predictor 8080:80</span><br></pre></td></tr></table></figure>
+<p>含义：</p>
+<ul>
+<li>本机 <code>8080</code>：在 Windows 上访问的端口。</li>
+<li>Service <code>80</code>：Kubernetes Service 的端口。</li>
+<li>Service 再将请求转发到 Pod 的 <code>8080</code>。</li>
+</ul>
+<p>整个请求路径：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">Windows 本机:8080</span><br><span class="line">        ↓</span><br><span class="line">kubectl port-forward</span><br><span class="line">        ↓</span><br><span class="line">Kubernetes Service:80</span><br><span class="line">        ↓</span><br><span class="line">Pod:8080</span><br><span class="line">        ↓</span><br><span class="line">vLLM</span><br></pre></td></tr></table></figure>
+<p>该命令需要保持运行，端口转发才会持续有效。</p>
+<p><strong>检查模型列表</strong></p>
+<p>在 Windows CMD 中执行：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">curl.exe http://<span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>:<span class="number">8080</span>/v1/models</span><br></pre></td></tr></table></figure>
+<p>返回：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;object&quot;</span><span class="punctuation">:</span> <span class="string">&quot;list&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;data&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span></span><br><span class="line">    <span class="punctuation">&#123;</span></span><br><span class="line">      <span class="attr">&quot;id&quot;</span><span class="punctuation">:</span> <span class="string">&quot;qwen35-vllm&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;object&quot;</span><span class="punctuation">:</span> <span class="string">&quot;model&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;created&quot;</span><span class="punctuation">:</span> <span class="number">1796020448</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;owned_by&quot;</span><span class="punctuation">:</span> <span class="string">&quot;vllm&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;root&quot;</span><span class="punctuation">:</span> <span class="string">&quot;/mnt/models&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;parent&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">null</span></span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;max_model_len&quot;</span><span class="punctuation">:</span> <span class="number">512</span></span><br><span class="line">    <span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">]</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<p>能够正常返回模型列表，说明请求已经到达 vLLM 服务，并且 vLLM
+已经成功加载模型。</p>
+<p><strong>实际发送聊天请求</strong></p>
+<p>最后，通过 OpenAI 兼容接口发送聊天请求，验证模型生成能力。</p>
+<p>Windows CMD：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">curl.exe http://<span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span>:<span class="number">8080</span>/v1/chat/completions ^</span><br><span class="line">  -H &quot;Content-<span class="built_in">Type</span>: application/json&quot; ^</span><br><span class="line">  -d &quot;&#123;\&quot;model\&quot;:\&quot;qwen35-vllm\&quot;,\&quot;messages\&quot;:[&#123;\&quot;role\&quot;:\&quot;user\&quot;,\&quot;content\&quot;:\&quot;你好，请用中文介绍一下你自己。\&quot;&#125;],\&quot;max_tokens\&quot;:<span class="number">128</span>,\&quot;temperature\&quot;:<span class="number">0</span>.<span class="number">7</span>&#125;&quot;</span><br></pre></td></tr></table></figure>
+<p>返回：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;id&quot;</span><span class="punctuation">:</span> <span class="string">&quot;chatcmpl-ac4d8d7a5e3a83a2&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;object&quot;</span><span class="punctuation">:</span> <span class="string">&quot;chat.completion&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;model&quot;</span><span class="punctuation">:</span> <span class="string">&quot;qwen35-vllm&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;choices&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span></span><br><span class="line">    <span class="punctuation">&#123;</span></span><br><span class="line">      <span class="attr">&quot;index&quot;</span><span class="punctuation">:</span> <span class="number">0</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;message&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">        <span class="attr">&quot;role&quot;</span><span class="punctuation">:</span> <span class="string">&quot;assistant&quot;</span><span class="punctuation">,</span></span><br><span class="line">        <span class="attr">&quot;content&quot;</span><span class="punctuation">:</span> <span class="string">&quot;Thinking Process:\n\n1. Analyze the Request:\n...&quot;</span></span><br><span class="line">      <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;finish_reason&quot;</span><span class="punctuation">:</span> <span class="string">&quot;length&quot;</span></span><br><span class="line">    <span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;usage&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;prompt_tokens&quot;</span><span class="punctuation">:</span> <span class="number">17</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;total_tokens&quot;</span><span class="punctuation">:</span> <span class="number">145</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;completion_tokens&quot;</span><span class="punctuation">:</span> <span class="number">128</span></span><br><span class="line">  <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<p>其中：</p>
+<ul>
+<li><code>model</code>：当前使用的模型名称。</li>
+<li><code>message.content</code>：模型生成的内容。</li>
+<li><code>finish_reason: length</code>：表示生成过程达到
+<code>max_tokens</code> 限制，并不是服务调用失败。</li>
+<li><code>usage</code>：记录本次请求消耗的 Token 数量。</li>
+</ul>
+<p>至此，模型已经能够通过 KServe 提供的 Service 接收 HTTP 请求，并通过
+vLLM 完成实际推理。</p>
+<p> </p>
+<p> </p>
+<p> </p>
+<p> </p>
+<p> </p>
+<p> </p>
+<p> </p>
+<p> </p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/ai%E7%B3%BB%E5%88%97/" rel="tag"># ai系列</a>
+              <a href="/tags/ai%E8%BF%90%E7%BB%B4%E7%AF%87/" rel="tag"># ai运维篇</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/11/22/ai%E5%AD%A6%E6%9C%AF%E7%AF%87-5-%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83-%E8%A7%A3%E9%99%A4%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8%E9%99%90%E5%88%B6/" rel="prev" title="ai学术篇 5.模型训练:解除模型安全限制">
+                  <i class="fa fa-angle-left"></i> ai学术篇 5.模型训练:解除模型安全限制
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">John Doe</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
+<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/sidebar.js"></script><script src="/js/next-boot.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.4.1/search.js" integrity="sha256-1kfA5uHPf65M5cphT2dvymhkuyHPQp5A53EGZOnOLmc=" crossorigin="anonymous"></script>
+<script src="/js/third-party/search/local-search.js"></script>
+
+
+
+
+
+
+
+  
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        访客数：<span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        阅读量：<span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+
+
+
+  
+
+  <script class="next-config" data-name="enableMath" type="application/json">true</script><script class="next-config" data-name="mathjax" type="application/json">{"enable":true,"tags":"ams","js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js","integrity":"sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI="}}</script>
+<script src="/js/third-party/math/mathjax.js"></script>
+
+
+
+</body>
+</html>
