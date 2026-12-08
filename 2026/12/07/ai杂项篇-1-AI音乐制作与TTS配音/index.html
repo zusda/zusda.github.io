@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" integrity="sha256-5eIC48iZUHmSlSUz9XtjRyK2mzQkHScZY1WdMaoz74E=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"zusda.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.21.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"copycode":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.xml","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js"></script>
+
+<link rel="stylesheet" href="https://unpkg.com/aplayer@1.10.1/dist/APlayer.min.css">
+<div id="aplayer"></div>
+<script src="https://unpkg.com/aplayer@1.10.1/dist/APlayer.min.js"></script>
+<script>
+  const ap = new APlayer({
+    container: document.getElementById('aplayer'),
+    fixed: true,
+    autoplay: false,
+    lrcType: 3,            // 3 = 从每首歌的 lrc 字段指向的文件加载歌词
+    audio: [
+      {
+        name: 'From a Place of Love.mp3',
+        artist: 'Mili',
+        url: '/music/Mili - From a Place of Love.mp3',
+        lrc: '/music/Mili - From a Place of Love.lrc'
+      },
+    ]
+  });
+</script>
+
+
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-RR3FGV78B0"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-RR3FGV78B0');
+</script>
+
+
+
+
+    <meta name="description" content="前言 本文介绍 AI 音乐领域的几种典型应用，包括： 音乐制作、音频换音色、文本转语音。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="ai杂项篇 1.AI音乐制作与TTS配音">
+<meta property="og:url" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/index.html">
+<meta property="og:site_name" content="Hexo">
+<meta property="og:description" content="前言 本文介绍 AI 音乐领域的几种典型应用，包括： 音乐制作、音频换音色、文本转语音。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208122826626.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208123136450.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208124010403.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208124515770.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208124731147.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208132627262.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208140243873.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208145304251.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208150024924.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208151921363.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208152442164.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208153638518.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208153917051.png">
+<meta property="og:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208161510152.png">
+<meta property="article:published_time" content="2026-12-07T07:11:53.000Z">
+<meta property="article:modified_time" content="2026-12-08T10:25:00.698Z">
+<meta property="article:author" content="John Doe">
+<meta property="article:tag" content="ai系列">
+<meta property="article:tag" content="ai杂项篇">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208122826626.png">
+
+
+<link rel="canonical" href="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/">
+
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/","path":"2026/12/07/ai杂项篇-1-AI音乐制作与TTS配音/","title":"ai杂项篇 1.AI音乐制作与TTS配音"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>ai杂项篇 1.AI音乐制作与TTS配音 | Hexo</title>
+  
+
+
+
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --></head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Hexo</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%89%8D%E8%A8%80"><span class="nav-text">前言</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9Cace-step-1.5"><span class="nav-text">1. 音乐制作（ACE-Step-1.5）</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#ace-step-1.5-%E6%98%AF%E4%BB%80%E4%B9%88"><span class="nav-text">1.1 ACE-Step-1.5 是什么</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AE%89%E8%A3%85"><span class="nav-text">1.2 安装</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BD%BF%E7%94%A8"><span class="nav-text">1.3 使用</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%88%9B%E4%BD%9C%E5%AE%9E%E8%B7%B5"><span class="nav-text">1.4 创作实践</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%9F%B3%E9%A2%91%E6%8D%A2%E9%9F%B3%E8%89%B2rvc"><span class="nav-text">2. 音频换音色（RVC）</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#rvc-%E6%98%AF%E4%BB%80%E4%B9%88"><span class="nav-text">2.1 RVC 是什么</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AE%89%E8%A3%85-1"><span class="nav-text">2.2 安装</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BD%BF%E7%94%A8-1"><span class="nav-text">2.3 使用</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%96%87%E6%9C%AC%E8%BD%AC%E8%AF%AD%E9%9F%B3gpt-sovitsmambotts"><span class="nav-text">3.
+文本转语音（GPT-SoVITS、MamboTTS）</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#mambotts"><span class="nav-text">3.1 MamboTTS</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#gpt-sovits"><span class="nav-text">3.2 GPT-SoVITS</span></a></li></ol></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">John Doe</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">96</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">3</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">34</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://zusda.github.io/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="John Doe">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Hexo">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="ai杂项篇 1.AI音乐制作与TTS配音 | Hexo">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          ai杂项篇 1.AI音乐制作与TTS配音
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-07 15:11:53" itemprop="dateCreated datePublished" datetime="2026-12-07T15:11:53+08:00">2026-12-07</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar-check"></i>
+      </span>
+      <span class="post-meta-item-text">更新于</span>
+      <time title="修改时间：2026-12-08 18:25:00" itemprop="dateModified" datetime="2026-12-08T18:25:00+08:00">2026-12-08</time>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="前言">前言</h2>
+<p>本文介绍 AI 音乐领域的几种典型应用，包括：
+音乐制作、音频换音色、文本转语音。</p>
+<span id="more"></span>
+<p>姑且将 AI 系列后续内容分为以下 4 个部分：</p>
+<ol type="1">
+<li><strong>学术篇：</strong> LLM
+基础知识、模型训练、各类算法的原理与实现等。</li>
+<li><strong>开发篇：</strong> Agent 框架、各类 AI 应用的开发等。</li>
+<li><strong>运维篇：</strong> Agent 应用的部署、推理参数测试等。</li>
+<li><strong>杂项：</strong> AI
+渗透、视频生成、音频生成、超分辨率等其他内容。</li>
+</ol>
+<hr>
+<p>折腾了三天 AI 音频相关的东西，主要目的是为了背单词。</p>
+<p>最初是受到 <em>One More Lawn</em>
+的音乐启发，突然想到：为什么不直接把需要背诵的单词融入音乐里呢？于是便开始搜集资料，尝试学习和使用各种
+AI 音频工具。</p>
+<p>这个项目的核心思路有点类似给药丸裹上一层糖衣，让原本苦涩、难以下咽的东西变得更容易接受。与其刻意花时间背单词，不如把单词融入音乐，在听歌的过程中潜移默化地加深印象。</p>
+<p>当然，最终生成的音乐质量也就一般般，谈不上多好听。不过，至少这些单词以一种奇奇怪怪的形式进入了脑子里，也算达到了目的。</p>
+<p>本文主要记录 AI
+音频领域各种工具的使用和实践过程，不涉及底层原理的深入探讨。</p>
+<hr>
+<h2 id="音乐制作ace-step-1.5">1. 音乐制作（ACE-Step-1.5）</h2>
+<h3 id="ace-step-1.5-是什么">1.1 ACE-Step-1.5 是什么</h3>
+<p>ACE-Step-1.5
+是一个开源音乐生成模型，主要用于根据文本描述生成音乐。</p>
+<p>它支持文本生成音乐（Text-to-Music），可以通过输入音乐风格、歌词、时长等参数，生成包含人声演唱的完整歌曲。</p>
+<p>其采用混合架构：</p>
+<ul>
+<li><strong>语言模型（LM）</strong>：负责理解用户输入，并将简单提示扩展为包含
+BPM、调性、音乐风格、歌词结构等信息的歌曲描述。</li>
+<li><strong>扩散变换器（DiT）</strong>：负责根据上述信息实际生成音频。</li>
+</ul>
+<p>简单来说，我们只需要提供音乐风格和歌词，就可以让模型生成一首完整的歌曲。</p>
+<hr>
+<h3 id="安装">1.2 安装</h3>
+<p><strong>1. 安装 uv</strong></p>
+<p>Windows 下可以通过 PowerShell 安装 uv：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">powershell <span class="literal">-ExecutionPolicy</span> ByPass <span class="literal">-c</span> <span class="string">&quot;irm https://astral.sh/uv/install.ps1 | iex&quot;</span></span><br></pre></td></tr></table></figure>
+<p><strong>2. 克隆项目并安装依赖</strong></p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">git clone https://github.com/ACE<span class="literal">-Step</span>/ACE<span class="literal">-Step-1</span>.<span class="number">5</span>.git</span><br><span class="line"></span><br><span class="line"><span class="built_in">cd</span> ACE<span class="literal">-Step-1</span>.<span class="number">5</span></span><br><span class="line"></span><br><span class="line">uv sync</span><br></pre></td></tr></table></figure>
+<p><code>uv sync</code>
+会根据项目配置创建或更新虚拟环境，并安装所需依赖。</p>
+<p><strong>3. 启动 WebUI</strong></p>
+<p>ACE-Step 提供了基于 Gradio 的网页界面，直接运行：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">uv run acestep</span><br></pre></td></tr></table></figure>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208122826626.png" alt="uv run acestep" style="zoom:80%;"></p>
+<p><strong>4. 下载模型</strong></p>
+<p>启动后，找到页面顶部的 <code>Service Configuration</code> 区域。</p>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208123136450.png"></p>
+<p>如果模型尚未下载，可以在 PowerShell 中执行：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">uv run ace<span class="built_in">step-download</span></span><br></pre></td></tr></table></figure>
+<p>这个命令会下载默认模型，主要包含：</p>
+<ul>
+<li><code>acestep-v15-turbo</code>：DiT 音乐生成主模型。</li>
+<li><code>vae</code>：音频编解码模型。</li>
+<li><code>Qwen3-Embedding-0.6B</code>：文本嵌入模型。</li>
+<li><code>acestep-5Hz-lm-1.7B</code>：音乐语言模型。</li>
+</ul>
+<p>默认下载位置：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">F:\code\1\ACE-Step-1.5\checkpoints</span><br></pre></td></tr></table></figure>
+<p>下载完成后，回到网页界面，点击模型列表旁边的刷新按钮。</p>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208124010403.png"></p>
+<p>确认模型加载路径正确后，点击 <code>Initialize Service</code>
+初始化服务。</p>
+<p>初始化完成后，就可以开始生成音乐了。</p>
+<hr>
+<h3 id="使用">1.3 使用</h3>
+<p>向下滚动到 <code>Generate</code> 区域。</p>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208124515770.png"></p>
+<p><strong>Generation Mode</strong></p>
+<p>ACE-Step 提供了四种生成模式：</p>
+<ul>
+<li><strong>Simple</strong>：根据文字描述和歌词生成音乐，适合初学者快速体验。</li>
+<li><strong>Custom</strong>：手动控制音乐风格、歌词以及其他生成参数。</li>
+<li><strong>Remix</strong>：基于已有音频进行重新创作。</li>
+<li><strong>Repaint</strong>：对已有音频的指定片段进行重新生成。</li>
+</ul>
+<p>实际使用中，我们主要关注 <code>Custom</code> 和 <code>Remix</code>
+两种模式。</p>
+<p><strong>Custom：从零开始生成音乐</strong></p>
+<p>Custom 模式主要涉及三个区域：</p>
+<ul>
+<li><strong>Source Audio</strong>：上传参考音频，可以通过 Analyze
+分析原音频的音乐风格和歌词。</li>
+<li><strong>Music
+Caption</strong>：描述音乐的整体特征，例如音乐流派、乐器、节奏、演唱者音色、演唱方式以及情绪氛围等。</li>
+<li><strong>Lyrics</strong>：输入歌曲歌词，同时可以通过
+<code>[Verse]</code>、<code>[Chorus]</code>、<code>[Bridge]</code>
+等标签描述歌曲结构。</li>
+</ul>
+<p>例如，Music Caption 可以写成：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">An upbeat and cheerful French chanson with a strong polka influence.</span><br><span class="line"></span><br><span class="line">Driven by a lively accordion melody and a bouncy, steady drum machine beat.</span><br><span class="line"></span><br><span class="line">A flamboyant adult male lead vocalist with a playful and theatrical singing style.</span><br></pre></td></tr></table></figure>
+<p>如果有现成的歌曲，可以将其上传到 Source Audio，然后点击
+<code>Analyze</code>。</p>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208124731147.png"></p>
+<p>程序会自动分析音频，并在 Music Caption 和 Lyrics
+区域生成对应内容。</p>
+<p>当然，Source Audio 并不是必需的。我们完全可以手动填写 Music Caption
+和 Lyrics，直接从零开始生成音乐。</p>
+<p><strong>Remix：基于原音频重新创作</strong></p>
+<p>与 Custom 从零生成不同，Remix 是以一段已有音频为基础进行创作。</p>
+<p>上传原始音乐后，模型会参考原音频的旋律、节奏和整体结构，结合新的
+Caption 和 Lyrics 生成一首重新演绎的歌曲。</p>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208132627262.png"></p>
+<p>这里有两个比较重要的参数。</p>
+<p><strong>1. Remix Strength：整体遵循原曲的程度</strong></p>
+<p>控制生成结果对原音频整体结构和特征的遵循程度。</p>
+<ul>
+<li><strong>0.7–1.0</strong>：更加接近原曲，整体变化较小。</li>
+<li><strong>0.5</strong>：折中，可以作为初始尝试值。</li>
+<li><strong>0.1–0.4</strong>：允许更大的创作空间，生成结果可能在结构、旋律等方面偏离原曲。</li>
+</ul>
+<p><strong>2. Cover Strength：旋律保留程度</strong></p>
+<p>主要控制生成结果对原曲旋律的保留程度。</p>
+<ul>
+<li><strong>0</strong>：不主动要求保留原曲旋律，更多根据 Caption
+进行重新创作。</li>
+<li><strong>0.1–0.25</strong>：适合希望保留部分原曲旋律，同时改变编曲和风格的场景。</li>
+<li><strong>1.0</strong>：最大程度保留原曲旋律，但也会限制旋律方面的改动空间。</li>
+</ul>
+<p>需要注意，这两个参数控制的侧重点不同：Remix Strength
+更偏向整体遵循程度，Cover Strength 更偏向旋律保留程度。</p>
+<hr>
+<h3 id="创作实践">1.4 创作实践</h3>
+<p>现在可以开始制作我们的背单词音乐了。</p>
+<p>首先，我们每天需要背诵的单词并不固定，也没有那么多现成的歌曲可以放进
+Source Audio 中进行分析。</p>
+<p>不过，ACE-Step 本身提供了预制的 Caption 和 Lyrics。</p>
+<p>点击页面中的 <code>Click Me</code>，就可以随机生成一组内容。</p>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208140243873.png"></p>
+<p>然后将 Lyrics 部分复制到 GPT
+中，让它根据我们需要记忆的单词重新编写歌词。</p>
+<p>例如：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">修改以下歌词，使其围绕单词 cohesion、antiseptic、coordinator。</span><br><span class="line"></span><br><span class="line">可以适当重复，但不要单纯机械地重复单词，尽量让歌词有一定的意义。</span><br><span class="line"></span><br><span class="line">要求歌词中仅有英文。</span><br><span class="line"></span><br><span class="line">[原始歌词]</span><br></pre></td></tr></table></figure>
+<p>这里有一个实际体验：</p>
+<p>一首歌最好围绕 2～3
+个目标单词展开。单词太多的话，歌词就容易变得杂乱，反而不容易集中注意力去记忆每个单词的含义。</p>
+<p>完成歌词修改后，将其复制回 ACE-Step 的 Lyrics
+区域，生成音乐即可。</p>
+<p>最终生成的歌曲，我上传到了 Bilibili，可以试听：<a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV1Pukfz8E5K/?vd_source=869db9ad10798687811bbcdfede73633">链接</a></p>
+<p> </p>
+<p> </p>
+<p><strong>尝试 Remix：制作恶搞版 Jingle Bells</strong></p>
+<p>除了从零生成音乐，我们也可以利用 Remix 改编自己喜欢的歌曲。</p>
+<p>例如，我想把经典圣诞歌曲 <code>Jingle Bells</code> 改成恶搞版的
+<code>Jingle Balls</code>。</p>
+<p>可以试听：<a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV1tFkfziEdL/?vd_source=869db9ad10798687811bbcdfede73633">链接</a></p>
+<p>首先，将原始的 <code>Jingle Bells.mp3</code> 上传到 Source
+Audio。</p>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208145304251.png"></p>
+<p>然后在 Music Caption 中，只添加我们希望改变的内容。</p>
+<p>例如，我希望将原本的演唱风格改成成熟、具有力量感的成年男性男中音：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">A powerful, mature adult male baritone vocalist with a strong, resonant and commanding voice.</span><br><span class="line"></span><br><span class="line">His singing is loud, bold, forceful and triumphant, with soaring high notes, strong chest resonance and clear, emphatic diction.</span><br><span class="line"></span><br><span class="line">A rousing, anthem-like vocal delivery, full of passion, authority and determination.</span><br></pre></td></tr></table></figure>
+<p>接着，在 Lyrics 中放入修改后的歌词：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br></pre></td><td class="code"><pre><span class="line"></span><br><span class="line">[Chorus]</span><br><span class="line"></span><br><span class="line">Jingle balls~, jingle balls~  </span><br><span class="line">Jingle all the way~  </span><br><span class="line">Oh what fun it is to ride~  </span><br><span class="line">With a pair of balls on display, hey!~  </span><br><span class="line">Jingle balls~, jingle balls~  </span><br><span class="line">Jingle all the way~  </span><br><span class="line">Oh what fun it is to ride~  </span><br><span class="line">With a pair of balls on display~</span><br><span class="line"></span><br><span class="line">[Verse 1]</span><br><span class="line"></span><br><span class="line">Dashing through the snow~  </span><br><span class="line">With my balls out on display~  </span><br><span class="line">O&#x27;er the fields we go~  </span><br><span class="line">Swinging all the way~  </span><br><span class="line">Bells on bobtails ring~  </span><br><span class="line">Making spirits bright~  </span><br><span class="line">What fun it is to shake and swing~  </span><br><span class="line">Our balls around tonight~</span><br><span class="line"></span><br><span class="line">[Chorus]</span><br><span class="line"></span><br><span class="line">Jingle balls~, jingle balls~  </span><br><span class="line">Jingle all the way~  </span><br><span class="line">Oh what fun it is to ride~  </span><br><span class="line">With a pair of balls on display, hey!~  </span><br><span class="line">Jingle balls~, jingle balls~  </span><br><span class="line">Jingle all the way~  </span><br><span class="line">Oh what fun it is to ride~  </span><br><span class="line">With a pair of balls on display~</span><br><span class="line"></span><br><span class="line">[Verse 2]</span><br><span class="line"></span><br><span class="line">A day or two ago~  </span><br><span class="line">I thought I&#x27;d take a ride~  </span><br><span class="line">And soon Miss Fanny Bright~  </span><br><span class="line">Was sitting by my side~  </span><br><span class="line">My trousers were too tight~  </span><br><span class="line">My buttons couldn&#x27;t hold~  </span><br><span class="line">They popped off in the freezing snow~  </span><br><span class="line">And left my balls exposed~</span><br><span class="line"></span><br><span class="line">[Chorus]</span><br><span class="line"></span><br><span class="line">Jingle balls~, jingle balls~  </span><br><span class="line">Jingle all the way~  </span><br><span class="line">Oh what fun it is to ride~  </span><br><span class="line">With a pair of balls on display, hey!~  </span><br><span class="line">Jingle balls~, jingle balls~  </span><br><span class="line">Jingle all the way~  </span><br><span class="line">Oh what fun it is to ride~  </span><br><span class="line">With a pair of balls on display~</span><br><span class="line"></span><br><span class="line">[Final Chorus]</span><br><span class="line"></span><br><span class="line">Jingle balls~, jingle balls~  </span><br><span class="line">Jingle all the way~  </span><br><span class="line">Oh what fun it is to ride~  </span><br><span class="line">With a pair of balls on display, hey!~  </span><br><span class="line">Jingle balls~, jingle balls~  </span><br><span class="line">Jingle all the way~  </span><br><span class="line">Oh what fun it is to ride~  </span><br><span class="line">With a pair of balls on display~</span><br><span class="line"></span><br><span class="line">Oh what fun it is to ride~  </span><br><span class="line">With a pair of balls on display~</span><br></pre></td></tr></table></figure>
+<p>最后点击生成即可。</p>
+<p> </p>
+<p> </p>
+<p><strong>生成歌词</strong></p>
+<p>生成音乐后，还可以在歌曲下方找到对应的歌词生成按钮。</p>
+<p>点击后，程序可以根据生成的音频识别歌词，并生成与音频时间对应的歌词信息。</p>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208150024924.png" style="zoom:80%;"></p>
+<p> </p>
+<p> </p>
+<h2 id="音频换音色rvc">2. 音频换音色（RVC）</h2>
+<h3 id="rvc-是什么">2.1 RVC 是什么</h3>
+<p>RVC（Retrieval-based Voice
+Conversion）是一个开源的语音音色转换工具。</p>
+<p>它的主要作用是：<strong>将一段已有音频中的人声音色转换成另一个目标音色。</strong></p>
+<p>例如，原本是一段普通男性的说话录音，通过 RVC
+转换后，就可以让它听起来像初音未来或者其他已经训练好的角色音色。</p>
+<p>其基本流程是：</p>
+<ul>
+<li><strong>输入</strong>：一段已经存在的语音或歌曲人声。</li>
+<li><strong>处理</strong>：提取原始音频中的语音内容和发声特征，再结合目标音色模型进行转换。</li>
+<li><strong>输出</strong>：保留原始语音的大致内容、语言、节奏和演唱表现，同时替换为目标音色。</li>
+</ul>
+<p>需要注意，RVC
+并不是文本转语音工具。它不能直接输入一段文字然后生成语音，必须先有一段音频作为输入。</p>
+<p>另外，转换结果并不保证完全保留原始音频的语调和发音细节，实际效果还取决于目标模型、音高提取算法以及输入音频的质量。</p>
+<hr>
+<h3 id="安装-1">2.2 安装</h3>
+<p><strong>1. 克隆项目</strong></p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">git clone https://github.com/RVC<span class="literal">-Project</span>/Retrieval<span class="literal">-based-Voice-Conversion-WebUI</span>.git RVC</span><br><span class="line"><span class="built_in">cd</span> RVC</span><br></pre></td></tr></table></figure>
+<p><strong>2. 创建 Python 虚拟环境</strong></p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">python <span class="literal">-m</span> venv .venv</span><br></pre></td></tr></table></figure>
+<p>这会在当前项目目录下创建一个独立的 Python 虚拟环境，避免与系统中其他
+Python 项目的依赖发生冲突。</p>
+<p>激活环境：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">.\.venv\Scripts\Activate.ps1</span><br></pre></td></tr></table></figure>
+<p><strong>3. 升级基础安装工具</strong></p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">python <span class="literal">-m</span> pip install <span class="literal">--upgrade</span> pip setuptools wheel</span><br></pre></td></tr></table></figure>
+<p><strong>4. 安装 PyTorch 和 CUDA 依赖</strong></p>
+<p>这是比较重要的一步，需要根据 RVC 项目所使用的依赖版本安装对应的
+PyTorch。</p>
+<p>这里使用 CUDA 11.8 对应的 PyTorch 版本：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">python <span class="literal">-m</span> pip install torch==<span class="number">2.7</span>.<span class="number">1</span>+cu118 torchaudio==<span class="number">2.7</span>.<span class="number">1</span>+cu118 <span class="literal">--index-url</span> https://download.pytorch.org/whl/cu118 <span class="literal">--extra-index-url</span> https://pypi.org/simple</span><br></pre></td></tr></table></figure>
+<p>RTX 4070 可以使用 CUDA 11.8 对应的 PyTorch
+运行时，并不需要因为显卡型号是 RTX 40 系就必须安装某个特定 CUDA
+版本。</p>
+<p><strong>5. 安装 RVC 其他依赖</strong></p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">python <span class="literal">-m</span> pip install <span class="literal">-r</span> requirements_cu118_py312.txt</span><br></pre></td></tr></table></figure>
+<p>这里使用的是项目提供的 CUDA 11.8、Python 3.12 对应的依赖文件。</p>
+<hr>
+<h3 id="使用-1">2.3 使用</h3>
+<p><strong>1. 启动 WebUI</strong></p>
+<p>在 PowerShell 中进入 RVC 项目目录，激活虚拟环境：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">.\.venv\Scripts\Activate.ps1</span><br></pre></td></tr></table></figure>
+<p>然后启动：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">python webui.py</span><br></pre></td></tr></table></figure>
+<p>正常启动后，浏览器访问：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">http://127.0.0.1:7865</span><br></pre></td></tr></table></figure>
+<p><strong>2. 准备目标音色模型</strong></p>
+<p>这里使用一个已经训练好的初音未来 RVC V2 模型。</p>
+<p>模型地址：</p>
+<p>https://huggingface.co/HidekoHaruna/RVC_V2_Hatsune_Miku/blob/main/weights/MikuAI_e210_s6300.pth</p>
+<p>可以使用 Hugging Face CLI 下载：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">hf download HidekoHaruna/RVC_V2_Hatsune_Miku weights/MikuAI_e210_s6300.pth <span class="literal">--local-dir</span> .model<span class="literal">-downloads</span></span><br></pre></td></tr></table></figure>
+<p>下载后，将模型移动到 RVC 的音色目录：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Move-Item</span> .model<span class="literal">-downloads</span>\weights\MikuAI_e210_s6300.pth assets\weights\</span><br></pre></td></tr></table></figure>
+<p>最终目录结构：</p>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208151921363.png" alt="目录结构" style="zoom:80%;"></p>
+<p>RVC 默认将用户音色模型放在：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assets/weights/</span><br></pre></td></tr></table></figure>
+<p>索引文件则放在：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assets/indices/</span><br></pre></td></tr></table></figure>
+<p>注意，<code>.pth</code> 是音色模型文件，<code>.index</code>
+是可选的检索索引文件，两者不是同一种东西。没有索引文件也可以先测试音色转换。</p>
+<p><strong>3. 开始转换</strong></p>
+<p>回到 WebUI：</p>
+<ul>
+<li>点击「刷新音色列表」。</li>
+<li>选择 <code>MikuAI_e210_s6300</code>。</li>
+<li>变调（Transpose）先设置为 <code>0</code>。</li>
+<li>音高提取算法选择 <code>rmvpe</code>。</li>
+<li>如果没有 <code>.index</code> 文件，不需要填写不存在的索引路径。</li>
+<li>上传一段准备好的音频，点击「转换」。</li>
+</ul>
+<p>这里我使用的是 ACE-Step 生成的歌曲中分离出来的人声。</p>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208152442164.png"></p>
+<p>点击转换后，就可以将原始人声转换成目标音色。</p>
+<p>RVC
+常见的应用场景是歌曲翻唱，例如让自己喜欢的动漫角色音色来演唱一首歌曲。</p>
+<p>我最初的想法是：先准备一段关于单词的讲解文本，再让初音未来来朗读。</p>
+<p>但实际尝试后发现，RVC
+并不适合这个需求，因为它的输入必须是音频，而我需要的是直接输入文本生成语音。</p>
+<p>这就需要用到下面介绍的 TTS 工具。</p>
+<p> </p>
+<p> </p>
+<h2 id="文本转语音gpt-sovitsmambotts">3.
+文本转语音（GPT-SoVITS、MamboTTS）</h2>
+<h3 id="mambotts">3.1 MamboTTS</h3>
+<p><strong>MamboTTS 是什么</strong></p>
+<p>MamboTTS 是一个基于 GPT-SoVITS
+的文本转语音工具，作者针对曼波小姐的音色进行了专门的模型训练和调整。</p>
+<p>与 RVC
+不同，它可以直接输入文本，然后生成对应的语音，不需要提前准备一段待转换的音频。</p>
+<p>我实际测试了一下，中文效果不错，但是英文发音效果不太理想。</p>
+<p><strong>安装</strong></p>
+<p>项目地址：</p>
+<p>https://github.com/Tsukimisaka/MamboTTS/releases</p>
+<p>下载：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">MamboTTS-v2.0.0-portable.zip</span><br></pre></td></tr></table></figure>
+<p>这个版本已经内置了精简的 Python
+运行环境，不需要自己创建虚拟环境，也不需要手动安装 PyTorch。</p>
+<p>下载并解压后，找到：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">MamboTTS.bat</span><br></pre></td></tr></table></figure>
+<p><strong>启动程序</strong></p>
+<p>双击运行：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">MamboTTS.bat</span><br></pre></td></tr></table></figure>
+<figure>
+<img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208153638518.png" alt="gui界面">
+<figcaption aria-hidden="true">gui界面</figcaption>
+</figure>
+<p>首次启动时，根据界面提示点击下载并安装，程序会下载所需模型。</p>
+<p>完成后就会进入如下界面：</p>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208153917051.png" style="zoom:80%;"></p>
+<p>直接输入需要朗读的文本，然后点击合成即可。</p>
+<p>曼波小姐的音色可以参考下面的视频：</p>
+<p>https://www.bilibili.com/video/BV18FREBqEHS/</p>
+<hr>
+<h3 id="gpt-sovits">3.2 GPT-SoVITS</h3>
+<p><strong>为什么需要 GPT-SoVITS</strong></p>
+<p>前面提到，MamboTTS 的中文效果不错，但是英文发音不太理想。</p>
+<p>所以我开始考虑：能不能自己训练一个合适的角色音色模型，让它既能说中文，也能比较自然地朗读英文？</p>
+<p>这里涉及 GPT-SoVITS 的跨语言语音合成能力。</p>
+<p>简单来说，GPT-SoVITS
+可以利用参考音频学习目标说话人的音色特征，再结合预训练模型已有的语言和发音能力生成语音。</p>
+<p>例如：</p>
+<ul>
+<li><strong>音色特征</strong>：主要来自参考音频以及训练过程中学习到的说话人特征。</li>
+<li><strong>语言发音</strong>：依赖预训练模型已有的语言知识，以及相应的语音训练数据。</li>
+</ul>
+<p>因此，即使训练数据主要是中文，也不意味着模型完全不能生成英文。</p>
+<p>不过，这并不代表它能够自动掌握目标角色自然的英语发音习惯。如果训练过程中缺少英文语音数据，生成的英文可能会带有明显的口音，发音和韵律也不够自然。</p>
+<p>如果希望角色能够更好地朗读英文，最好还是准备一定数量的目标角色英文语音数据进行训练或适配。</p>
+<p><strong>安装</strong></p>
+<p>由于是第一次尝试训练，我决定先使用现成的数据集，避免自己从头收集和整理音频。</p>
+<p>这里使用 GPT-SoVITS 的 Windows 预打包版本。</p>
+<p>下载文件：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">GPT-SoVITS-v2pro-20250604.7z</span><br></pre></td></tr></table></figure>
+<p>Hugging Face 下载地址：</p>
+<p>https://huggingface.co/lj1995/GPT-SoVITS-windows-package/resolve/main/GPT-SoVITS-v2pro-20250604.7z?download=true</p>
+<p>ModelScope 备用地址：</p>
+<p>https://www.modelscope.cn/models/FlowerCry/gpt-sovits-7z-pacakges/resolve/master/GPT-SoVITS-v2pro-20250604.7z</p>
+<p>下载并解压后，双击：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">go-webui.bat</span><br></pre></td></tr></table></figure>
+<p>启动 WebUI。</p>
+<p>浏览器访问：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">http://localhost:9874/</span><br></pre></td></tr></table></figure>
+<p><img src="/2026/12/07/ai%E6%9D%82%E9%A1%B9%E7%AF%87-1-AI%E9%9F%B3%E4%B9%90%E5%88%B6%E4%BD%9C%E4%B8%8ETTS%E9%85%8D%E9%9F%B3/image-20261208161510152.png" alt="界面"></p>
+<p><strong>准备训练数据</strong></p>
+<p>这里使用赛马娘相关的语音数据集：</p>
+<p>https://huggingface.co/datasets/Plachta/Umamusume-voice-text-pairs/tree/main</p>
+<p>数据集中包含赛马娘角色的语音素材及对应文本，可以选择自己想要的角色进行尝试。</p>
+<p>例如，我这里选择的是特别周（Special Week），对应的角色编号为：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="string">&#x27;Special Week&#x27;</span>: <span class="number">1001</span></span><br></pre></td></tr></table></figure>
+<p><strong>开始训练</strong></p>
+<p>数据准备完成后，就可以进入 GPT-SoVITS WebUI
+进行数据处理和模型训练。</p>
+<p>具体训练流程可以参考下面的视频：</p>
+<p>https://www.bilibili.com/video/BV1nexGebELa/</p>
+<p>由于完整的训练过程涉及较多界面操作，需要展示大量图片，这里就不逐步展开了，可以直接参考视频学习。</p>
+<p>后续如果要训练其他角色，基本思路也是类似的：准备对应角色的音频和文本标注，完成数据处理，再进行模型训练。</p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/ai%E7%B3%BB%E5%88%97/" rel="tag"># ai系列</a>
+              <a href="/tags/ai%E6%9D%82%E9%A1%B9%E7%AF%87/" rel="tag"># ai杂项篇</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/01/ai%E8%BF%90%E7%BB%B4%E7%AF%87-1-%E6%A8%A1%E5%9E%8B%E9%83%A8%E7%BD%B2-k8s-KServe/" rel="prev" title="ai运维篇 1.模型部署(k8s+KServe)">
+                  <i class="fa fa-angle-left"></i> ai运维篇 1.模型部署(k8s+KServe)
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">John Doe</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
+<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/sidebar.js"></script><script src="/js/next-boot.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.4.1/search.js" integrity="sha256-1kfA5uHPf65M5cphT2dvymhkuyHPQp5A53EGZOnOLmc=" crossorigin="anonymous"></script>
+<script src="/js/third-party/search/local-search.js"></script>
+
+
+
+
+
+
+
+  
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        访客数：<span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        阅读量：<span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+
+
+
+  
+
+  <script class="next-config" data-name="enableMath" type="application/json">true</script><script class="next-config" data-name="mathjax" type="application/json">{"enable":true,"tags":"ams","js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js","integrity":"sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI="}}</script>
+<script src="/js/third-party/math/mathjax.js"></script>
+
+
+
+</body>
+</html>
